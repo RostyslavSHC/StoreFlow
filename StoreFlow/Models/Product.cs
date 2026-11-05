@@ -26,12 +26,25 @@ namespace StoreFlow.Models
         [Range(0, int.MaxValue)]
         public int StockQuantity { get; set; }
 
+        // Internal notes for Employees - max length 1000
+        [StringLength(1000)]
+        public string? Notes { get; set; }
+
+        // Unique Product Code (Stock Keeping Unit)
+        [Required]
+        [StringLength(50)]
+        public string SKU { get; set; } = string.Empty;
+
+        // Barcode
+        [StringLength(50)]
+        public string? Barcode { get; set; }
+
         // Foreign key to Category - Store CategoryId to create relationship between Product and Category
         public int CategoryId { get; set; }
 
         // Navigation property
         // Each product belongs to 1 category, and each category can have many products
-        public Category Category { get; set; } = null!;
+        public Category? Category { get; set; } = null!;
 
     }
 }
