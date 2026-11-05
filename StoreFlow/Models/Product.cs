@@ -11,7 +11,7 @@ namespace StoreFlow.Models
         // Product name - Required, max length 150
         [Required]
         [StringLength(150)]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         // Product description - Optional, max length 500
         [StringLength(500)]
