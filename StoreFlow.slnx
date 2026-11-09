@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="StoreFlow.API/StoreFlow.API.csproj" Id="3869aa3a-5aa0-41be-8a83-7b72162aa2ec" />
   <Project Path="StoreFlow/StoreFlow.csproj" />
 </Solution>
