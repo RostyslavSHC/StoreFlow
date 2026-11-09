@@ -8,8 +8,15 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
 
-// Register ProductService using Dependency Injection
-builder.Services.AddScoped<IProductService, ProductService>();
+
+
+
+builder.Services.AddScoped<IProductService, ProductService>(); // Register ProductService using Dependency Injection
+builder.Services.AddScoped<ICategoryService, CategoryService>(); // Register CategoryService using Dependency Injection
+
+
+
+
 
 // Add services to the container.
 
