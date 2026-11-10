@@ -1,25 +1,40 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StoreFlow.Models;
 using StoreFlow.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Net.Http.Json;
 
 public class ProductsController : Controller
 {
+    /*
     private readonly AppDbContext _context;
 
     public ProductsController(AppDbContext context)
     {
         _context = context;
+    */
+
+    private readonly HttpClient _httpClient;
+
+    public ProductsController(IHttpClientFactory httpClientFactory)
+    {
+        _httpClient = httpClientFactory.CreateClient();
+        _httpClient.BaseAddress = new Uri("http://localhost:5125/");
     }
+
 
     // GET: PRODUCTS
     public async Task<IActionResult> Index()    
     {
+        /*
         var products = await _context.Products
             .Include(p => p.Category)
             .ToListAsync();
+        */
+
+        var products = await _httpClient
+            .GetFromJsonAsync<List<Product>>("api/Products");
 
         return View(products);
     }
@@ -31,10 +46,26 @@ public class ProductsController : Controller
         {
             return NotFound();
         }
-
+        /*
         var product = await _context.Products
             .Include(p => p.Category)
             .FirstOrDefaultAsync(m => m.Id == id);
+        */
+
+        var response = await _httpClient.GetAsync($"api/Products/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return NotFound();
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        var product = await response.Content.ReadFromJsonAsync<Product>();
+
+
+
+
         if (product == null)
         {
             return NotFound();
@@ -44,10 +75,13 @@ public class ProductsController : Controller
     }
 
     // GET: PRODUCTS/Create
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
+        var categories = await _httpClient
+            .GetFromJsonAsync<List<Category>>("api/Categories");
+
         ViewData["CategoryId"] = new SelectList(
-            _context.Categories,
+            categories,
             "Id",
             "Name");
 
@@ -63,65 +97,48 @@ public class ProductsController : Controller
     {
         if (ModelState.IsValid)
         {
-            // Renove unnecessary spaces
-            product.SKU = product.SKU.Trim();
-            product.Barcode = string.IsNullOrWhiteSpace(product.Barcode) ? null : product.Barcode.Trim();
+            var response = await _httpClient.PostAsJsonAsync(
+            "api/Products", product);
 
-
-
-
-            // Check if SKU already exists
-            bool skuExists = await _context.Products
-                .AnyAsync(p => p.SKU == product.SKU);
-
-            if (skuExists)
+            if (response.IsSuccessStatusCode)
             {
-                ModelState.AddModelError("SKU", "This SKU already exists.");
+                return RedirectToAction(nameof(Index));
             }
 
-
-
-
-            // Check if Barcode already exists
-            if(product.Barcode != null)
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
             {
-                bool barcodeExists = await _context.Products
-                    .AnyAsync(p => p.Barcode == product.Barcode);
-                
-                if(barcodeExists)
+                string error = await response.Content.ReadAsStringAsync();
+
+                if (error.Contains("SKU", StringComparison.OrdinalIgnoreCase))
                 {
-                    ModelState.AddModelError("Barcode", "This barcode already exists.");
+                    ModelState.AddModelError("SKU", error);
+                }
+                else if (error.Contains("barcode", StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError("Barcode", error);
+                }
+                else if (error.Contains("category", StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError("CategoryId", error);
+                }
+                else
+                {
+                    ModelState.AddModelError("", error);
                 }
             }
-
-
-
-
-            // Check if selected category exists
-            bool categoryExists = await _context.Categories
-                .AnyAsync(c => c.Id == product.CategoryId);
-
-            if (!categoryExists)
+            else
             {
-                ModelState.AddModelError(
-                    "CategoryId", "Select a valid category.");
-            }
-
-            if (ModelState.IsValid)
-            {
-                _context.Products.Add(product);
-                await _context.SaveChangesAsync();
-
-                return RedirectToAction(nameof(Index));
+                ModelState.AddModelError("", "Unable to create product.");
             }
         }
 
 
-
+        var categories = await _httpClient
+            .GetFromJsonAsync<List<Category>>("api/Categories");
 
         // Recreate dropdown when validation fails
         ViewData["CategoryId"] = new SelectList(
-            _context.Categories,
+            categories,
             "Id",
             "Name",
             product.CategoryId);
@@ -137,14 +154,29 @@ public class ProductsController : Controller
             return NotFound();
         }
 
-        var product = await _context.Products.FindAsync(id);
+        // var product = await _context.Products.FindAsync(id);
+
+        var response = await _httpClient.GetAsync($"api/Products/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return NotFound();
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        var product = await response.Content.ReadFromJsonAsync<Product>();
+
         if (product == null)
         {
             return NotFound();
         }
 
+        var categories = await _httpClient
+            .GetFromJsonAsync<List<Category>>("api/Categories");
+
         ViewData["CategoryId"] = new SelectList(
-              _context.Categories,
+              categories,
               "Id",
               "Name",
               product.CategoryId);
@@ -167,67 +199,50 @@ public class ProductsController : Controller
 
         if (ModelState.IsValid)
         {
-            product.SKU = product.SKU.Trim();
-            product.Barcode = string.IsNullOrWhiteSpace(product.Barcode) ? null : product.Barcode.Trim();
+            var response = await _httpClient.PutAsJsonAsync($"api/Products/{id}", product);
 
-            bool skuExists = await _context.Products
-                .AnyAsync(p => p.SKU == product.SKU && p.Id != product.Id);
-
-            if (skuExists)
+            if (response.IsSuccessStatusCode)
             {
-                ModelState.AddModelError("SKU", "This SKU already exists.");
-            }
-
-            if (product.Barcode != null)
-            {
-                bool barcodeExists = await _context.Products
-                    .AnyAsync(p => p.Barcode == product.Barcode
-                        && p.Id != product.Id);
-
-                if (barcodeExists)
-                {
-                    ModelState.AddModelError(
-                        "Barcode", "This barcode already exists.");
-                }
-            }
-
-            bool categoryExists = await _context.Categories
-                .AnyAsync(c => c.Id == product.CategoryId);
-
-            if (!categoryExists)
-            {
-                ModelState.AddModelError(
-                    "CategoryId", "Select a valid category.");
-            }
-
-            if (ModelState.IsValid)
-            {
-                var existingProduct = await _context.Products
-                    .FindAsync(product.Id);
-
-                if (existingProduct == null)
-                {
-                    return NotFound();
-                }
-
-                // Update only editable fields
-                existingProduct.Name = product.Name;
-                existingProduct.Description = product.Description;
-                existingProduct.Price = product.Price;
-                existingProduct.StockQuantity = product.StockQuantity;
-                existingProduct.Notes = product.Notes;
-                existingProduct.SKU = product.SKU;
-                existingProduct.Barcode = product.Barcode;
-                existingProduct.CategoryId = product.CategoryId;
-
-                await _context.SaveChangesAsync();
-
                 return RedirectToAction(nameof(Index));
+            }
+
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                string error = await response.Content.ReadAsStringAsync();
+
+                if (error.Contains("SKU", StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError("SKU", error);
+                }
+                else if (error.Contains("barcode", StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError("Barcode", error);
+                }
+                else if (error.Contains("category", StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError("CategoryId", error);
+                }
+                else
+                {
+                    ModelState.AddModelError("", error);
+                }
+            }
+            else
+            {
+                ModelState.AddModelError("", "Unable to update product.");
             }
         }
 
+        var categories = await _httpClient
+            .GetFromJsonAsync<List<Category>>("api/Categories");
+
         ViewData["CategoryId"] = new SelectList(
-            _context.Categories,
+            categories,
             "Id",
             "Name",
             product.CategoryId);
@@ -244,10 +259,25 @@ public class ProductsController : Controller
         {
             return NotFound();
         }
-
+        /*
         var product = await _context.Products
             .Include(p => p.Category)
             .FirstOrDefaultAsync(m => m.Id == id);
+        */
+        var response = await _httpClient.GetAsync($"api/Products/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return NotFound();
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        var product = await response.Content.ReadFromJsonAsync<Product>();
+
+
+
+
 
         if (product == null)
         {
@@ -262,6 +292,7 @@ public class ProductsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
+        /*
         var product = await _context.Products.FindAsync(id);
         if (product != null)
         {
@@ -270,10 +301,30 @@ public class ProductsController : Controller
 
         await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
+        */
+
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var response = await _httpClient.DeleteAsync($"api/Products/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return NotFound();
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        return RedirectToAction(nameof(Index));
+
     }
 
+    /*
     private bool ProductExists(int? id)
     {
         return _context.Products.Any(e => e.Id == id);
     }
+    */
 }

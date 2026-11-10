@@ -1,22 +1,50 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StoreFlow.Models;
 using StoreFlow.Data;
+using System.Net.Http.Json;
 
 public class CategoriesController : Controller
 {
+    /*
     private readonly AppDbContext _context;
 
     public CategoriesController(AppDbContext context)
     {
         _context = context;
     }
+    */
+
+    private readonly HttpClient _httpClient;
+
+    public CategoriesController(IHttpClientFactory httpClientFactory)
+    {
+        _httpClient = httpClientFactory.CreateClient();
+        _httpClient.BaseAddress = new Uri("http://localhost:5125/");
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     // GET: CATEGORYS
     public async Task<IActionResult> Index()    
     {
-        return View(await _context.Categories.ToListAsync());
+        // return View(await _context.Categories.ToListAsync());
+        var categories = await _httpClient.GetFromJsonAsync<List<Category>>("api/Categories");
+        return View(categories);
     }
 
     // GET: CATEGORYS/Details/5
@@ -27,8 +55,26 @@ public class CategoriesController : Controller
             return NotFound();
         }
 
-        var category = await _context.Categories
-            .FirstOrDefaultAsync(m => m.Id == id);
+        // var category = await _context.Categories
+        //     .FirstOrDefaultAsync(m => m.Id == id);
+        var response = await _httpClient.GetAsync($"api/Categories/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return NotFound();
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        var category = await response.Content.ReadFromJsonAsync<Category>();
+
+
+
+
+
+
+
+
         if (category == null)
         {
             return NotFound();
@@ -53,24 +99,23 @@ public class CategoriesController : Controller
     {
         if (ModelState.IsValid)
         {
-            // remove extra spaces at the beginning and end
-            category.Name = category.Name.Trim();
+            var response = await _httpClient.PostAsJsonAsync("api/Categories", category);
 
-            // Check if the catewgory already exists
-            bool exists = await _context.Categories
-                .AnyAsync(c => c.Name == category.Name);
-
-            if (exists)
+            if (response.IsSuccessStatusCode)
             {
-                ModelState.AddModelError("Name", "This category already exists.");
-                return View(category);
+                return RedirectToAction(nameof(Index));
             }
-            _context.Categories.Add(category);
-            await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                string error = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("Name", error);
+            }
+            else
+            {
+                ModelState.AddModelError("", "Unable to create category.");
+            }
         }
-
         return View(category);
     }
 
@@ -82,7 +127,23 @@ public class CategoriesController : Controller
             return NotFound();
         }
 
-        var category = await _context.Categories.FindAsync(id);
+        // var category = await _context.Categories.FindAsync(id);
+
+
+
+        var response = await _httpClient.GetAsync($"api/Categories/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return NotFound();
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        var category = await response.Content.ReadFromJsonAsync<Category>();
+
+
+
         if (category == null)
         {
             return NotFound();
@@ -104,37 +165,29 @@ public class CategoriesController : Controller
 
         if (ModelState.IsValid)
         {
-            // Renive extra soaces
-            category.Name = category.Name.Trim();
+            var response = await _httpClient.PutAsJsonAsync($"api/Categories/{id}", category);
 
-            // Check if the catewgory has same name
-            bool exists = await _context.Categories
-                .AnyAsync(c => c.Name == category.Name && c.Id != category.Id);
-
-            if (exists)
+            if (response.IsSuccessStatusCode)
             {
-                ModelState.AddModelError("Name", "This category already exists.");
-                return View(category);
+                return RedirectToAction(nameof(Index));
             }
 
-            try
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
-                _context.Update(category);
-                await _context.SaveChangesAsync();
+                return NotFound();
             }
-            catch (DbUpdateConcurrencyException)
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
             {
-                if (!CategoryExists(category.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+                string error = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("Name", error);
             }
-            return RedirectToAction(nameof(Index));
+            else
+            {
+                ModelState.AddModelError("", "Unable to update category.");
+            }
         }
+
         return View(category);
     }
 
@@ -146,8 +199,25 @@ public class CategoriesController : Controller
             return NotFound();
         }
 
-        var category = await _context.Categories
-            .FirstOrDefaultAsync(m => m.Id == id);
+        // var category = await _context.Categories
+        //    .FirstOrDefaultAsync(m => m.Id == id);
+
+
+
+        var response = await _httpClient.GetAsync($"api/Categories/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return NotFound();
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        var category = await response.Content.ReadFromJsonAsync<Category>();
+
+
+
+
         if (category == null)
         {
             return NotFound();
@@ -166,35 +236,48 @@ public class CategoriesController : Controller
         {
             return NotFound();
         }
-        
-        var category = await _context.Categories.FindAsync(id);
 
-        if (category == null)
+
+        var response = await _httpClient.DeleteAsync(
+        $"api/Categories/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
             return NotFound();
         }
 
-        // Do not delete categories containing products
-        bool hasProducts = await _context.Products
-            .AnyAsync(p => p.CategoryId == id.Value);
-
-        if (hasProducts)
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
         {
-            ModelState.AddModelError("", "Cannot delete a category that contains products.");
+            string error = await response.Content.ReadAsStringAsync();
+
+            ModelState.AddModelError("", error);
+
+            var category = await _httpClient
+                .GetFromJsonAsync<Category>($"api/Categories/{id}");
+
             return View("Delete", category);
         }
 
-        _context.Categories.Remove(category);
-        await _context.SaveChangesAsync();
+        ModelState.AddModelError("", "Unable to delete category.");
 
-        return RedirectToAction(nameof(Index));
+        var existingCategory = await _httpClient
+            .GetFromJsonAsync<Category>($"api/Categories/{id}");
+
+        return View("Delete", existingCategory);
     }
 
 
 
 
-    private bool CategoryExists(int? id)
+    /*
+     * private bool CategoryExists(int? id)
     {
         return _context.Categories.Any(e => e.Id == id);
     }
+    */
 }
