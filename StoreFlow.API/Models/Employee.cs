@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace StoreFlow.API.Models
 {
@@ -27,6 +28,7 @@ namespace StoreFlow.API.Models
 
         // Navigation property
         // 1 employee can complete many sales
+        [JsonIgnore] // JsonIgnore prevents a JSON loop between Employee and Sale when returning API data
         public ICollection<Sale> Sales { get; set; } = new List<Sale>();
     }
 }

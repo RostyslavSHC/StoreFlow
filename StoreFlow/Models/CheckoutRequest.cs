@@ -1,0 +1,23 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace StoreFlow.Models
+{
+    // Entire checkout, including payment method, type, cashier, purchased products
+    public class CheckoutRequest
+    {
+        public PaymentMethod PaymentMethod { get; set; } // Payment method selected at checkout
+        public CheckoutType CheckoutType { get; set; } // Staff checkout or Self-checkout
+        public int? CashierId { get; set; } // Employee Id - Optional for Self-checkout
+        public List<CheckoutItemRequest> SaleItems { get; set; } = new List<CheckoutItemRequest>(); // Products and quantities included in the sale
+    }
+
+    // 1 product and it's quantity
+    public class CheckoutItemRequest
+    {
+        public int ProductId { get; set; } // Id of the product being purchased
+
+        // Quantity purchased - Must be at least 1
+        [Range(1, int.MaxValue)]
+        public int Quantity { get; set; }
+    }
+}

@@ -1,0 +1,70 @@
+﻿@model IEnumerable<StoreFlow.Models.Sale>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.Id)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SaleDate)
+            </th>
+            <th>
+                Cashier
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PaymentMethod)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Total)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @Html.DisplayFor(model => item.Id)
+                </td>
+                <td>
+                    @item.SaleDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                </td>
+                <td>
+                    @if (item.CheckoutType == StoreFlow.Models.CheckoutType.SelfCheckout)
+                    {
+                        <span>Self-checkout</span>
+                    }
+                    else if (item.Cashier != null)
+                    {
+                        <span>@item.Cashier.FirstName @item.Cashier.LastName</span>
+                    }
+                    else
+                    {
+                        <span>Unknown</span>
+                    }
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.PaymentMethod)
+                </td>
+                <td>
+                    @item.Total.ToString("C")
+                </td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id">Details</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

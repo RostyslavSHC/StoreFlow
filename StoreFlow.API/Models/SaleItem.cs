@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace StoreFlow.API.Models
 {
@@ -13,6 +14,7 @@ namespace StoreFlow.API.Models
 
         // Navigation property
         // Each sale item belongs to 1 sale, and each sale can contain many sale items
+        [JsonIgnore] // JsonIgnore prevents JSON loop between Sale and SaleItems when returning API data
         public Sale? Sale { get; set; }
 
         // Foreign key to Product - Store ProductId to identify which product was sold

@@ -1,0 +1,121 @@
+﻿@model StoreFlow.Models.Sale
+
+@{
+    ViewData["Title"] = "Details";
+}
+
+<h1>Details</h1>
+
+<div>
+    <h4>Sale</h4>
+    <hr />
+
+    <dl class="row">
+        <dt class="col-sm-2">
+            Sale ID
+        </dt>
+        <dd class="col-sm-10">
+            @Model.Id
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.SaleDate)
+        </dt>
+        <dd class="col-sm-10">
+            @Model.SaleDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.CheckoutType)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.CheckoutType)
+        </dd>
+
+        <dt class="col-sm-2">
+            Cashier
+        </dt>
+        <dd class="col-sm-10">
+            @if (Model.CheckoutType == StoreFlow.Models.CheckoutType.SelfCheckout)
+            {
+                <span>Self-checkout</span>
+            }
+            else if (Model.Cashier != null)
+            {
+                <span>@Model.Cashier.FirstName @Model.Cashier.LastName</span>
+            }
+            else
+            {
+                <span>Unknown</span>
+            }
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.PaymentMethod)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.PaymentMethod)
+        </dd>
+    </dl>
+
+    <h4>Purchased Products</h4>
+    <hr />
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Discount</th>
+                <th>Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.SaleItems)
+            {
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td>@item.Quantity</td>
+                    <td>@item.UnitPrice.ToString("C")</td>
+                    <td>@item.DiscountAmount.ToString("C")</td>
+                    <td>@item.LineTotal.ToString("C")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <dl class="row">
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Subtotal)
+        </dt>
+        <dd class="col-sm-10">
+            @Model.Subtotal.ToString("C")
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.DiscountTotal)
+        </dt>
+        <dd class="col-sm-10">
+            @Model.DiscountTotal.ToString("C")
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.TaxTotal)
+        </dt>
+        <dd class="col-sm-10">
+            @Model.TaxTotal.ToString("C")
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Total)
+        </dt>
+        <dd class="col-sm-10">
+            <strong>@Model.Total.ToString("C")</strong>
+        </dd>
+    </dl>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
