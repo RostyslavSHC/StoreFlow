@@ -61,6 +61,7 @@ namespace StoreFlow.Controllers
             return View(new CheckoutRequest());
         }
         */
+        /*
         public async Task<IActionResult> Create()
         {
             await LoadDropdowns();
@@ -78,6 +79,7 @@ namespace StoreFlow.Controllers
 
             return View(checkout);
         }
+        */
 
         // POST: SALES/Create
         [HttpPost]
@@ -114,8 +116,72 @@ namespace StoreFlow.Controllers
 
             await LoadDropdowns();
 
+            // Return to the correct checkout page when there is an error
+            if (checkout.CheckoutType == CheckoutType.Staff)
+            {
+                return View("StaffCheckout", checkout);
+            }
+
+            return View("SelfCheckout", checkout);
+        }
+
+
+
+
+
+
+
+
+
+
+        // GET: Sales/StaffCheckout
+        public async Task<IActionResult> StaffCheckout()
+        {
+            await LoadDropdowns();
+
+            var checkout = new CheckoutRequest
+            {
+                CheckoutType = CheckoutType.Staff
+            };
+
+            checkout.SaleItems.Add(new CheckoutItemRequest
+            {
+                Quantity = 1
+            });
+
             return View(checkout);
         }
+
+        // GET: Sales/SelfCheckout
+        public async Task<IActionResult> SelfCheckout()
+        {
+            await LoadDropdowns();
+
+            var checkout = new CheckoutRequest
+            {
+                CheckoutType = CheckoutType.SelfCheckout,
+                PaymentMethod = PaymentMethod.DebitCard
+            };
+
+            checkout.SaleItems.Add(new CheckoutItemRequest
+            {
+                Quantity = 1
+            });
+
+            return View(checkout);
+        }
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -131,6 +197,13 @@ namespace StoreFlow.Controllers
                 .GetFromJsonAsync<List<Product>>("api/Products");
 
             ViewData["ProductId"] = new SelectList(products ?? new List<Product>(),"Id","Name");
+
+            // Product prices for the customer display
+            ViewBag.ProductPrices = (products ?? new List<Product>())
+                .ToDictionary(p => p.Id, p => p.Price);
+
+            // Products for searching by name, SKU, or barcode
+            ViewBag.ProductSearch = products ?? new List<Product>();
 
             // Get active employees from API
             var employees = await _httpClient

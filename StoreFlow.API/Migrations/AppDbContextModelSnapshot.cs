@@ -125,8 +125,14 @@ namespace StoreFlow.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("CashReceived")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<int?>("CashierId")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("ChangeDue")
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<int>("CheckoutType")
                         .HasColumnType("int");

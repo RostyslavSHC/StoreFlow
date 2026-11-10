@@ -1,0 +1,245 @@
+﻿@model StoreFlow.Models.CheckoutRequest
+
+@{
+    ViewData["Title"] = "Self-Checkout";
+}
+
+<h1>Self-Checkout</h1>
+
+<h4>Sale</h4>
+<hr />
+
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="All" class="text-danger"></div>
+
+            <input asp-for="CheckoutType" type="hidden" />
+
+            
+            <div class="form-group">
+                <label asp-for="PaymentMethod" class="control-label"></label>
+                <select asp-for="PaymentMethod" class="form-control">
+                    <option value="1">Debit Card</option>
+                    <option value="2">Credit Card</option>
+                </select>
+                <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="TestCardCode" class="control-label">Test Card Code</label>
+                <input asp-for="TestCardCode" class="form-control"
+                       placeholder="Enter TEST1234" autocomplete="off" />
+                <span asp-validation-for="TestCardCode" class="text-danger"></span>
+            </div>
+
+            <p class="text-muted">
+                Simulated payment only. Do not enter real card information.
+            </p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            <h5>Products</h5>
+
+            <div class="form-group">
+                <label class="control-label">Search Product</label>
+                <input type="text" id="product-search" class="form-control"
+                       placeholder="Enter name, SKU, or barcode" />
+            </div>
+
+            <button type="button" id="search-button" class="btn btn-secondary">
+                Add by Search
+            </button>
+
+            <p id="search-message" class="text-danger"></p>
+
+            <div id="products">
+                <div class="product-row">
+                    <div class="form-group">
+                        <label asp-for="SaleItems[0].ProductId" class="control-label">Product</label>
+                        <select asp-for="SaleItems[0].ProductId"
+                                asp-items="ViewBag.ProductId"
+                                class="form-control">
+                            <option value="">-- Select Product --</option>
+                        </select>
+                        <span asp-validation-for="SaleItems[0].ProductId" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="SaleItems[0].Quantity" class="control-label">Quantity</label>
+                        <input asp-for="SaleItems[0].Quantity" class="form-control" min="1" />
+                        <span asp-validation-for="SaleItems[0].Quantity" class="text-danger"></span>
+                    </div>
+
+                    <button type="button" class="btn btn-danger remove-product">
+                        Remove Product
+                    </button>
+
+                    <hr />
+                </div>
+            </div>
+
+            <button type="button" id="add-product" class="btn btn-secondary">
+                Add Product
+            </button>
+
+            <div class="form-group">
+                <input type="submit" value="Complete Sale" class="btn btn-primary" />
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        const products = document.getElementById("products");
+        const productList = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ProductSearch));
+
+        // Search by name, SKU, or barcode
+        function searchProduct() {
+            const search = document.getElementById("product-search").value.trim().toLowerCase();
+            const message = document.getElementById("search-message");
+
+            message.textContent = "";
+
+            if (search === "") {
+                message.textContent = "Enter a product name, SKU, or barcode.";
+                return;
+            }
+
+            // Find exact SKU, barcode, or name first
+            let product = productList.find(p =>
+                p.SKU.toLowerCase() === search ||
+                (p.Barcode && p.Barcode.toLowerCase() === search) ||
+                p.Name.toLowerCase() === search
+            );
+
+            // Otherwise, search by part of the product name
+            if (!product) {
+                const matches = productList.filter(p =>
+                    p.Name.toLowerCase().includes(search)
+                );
+
+                if (matches.length > 1) {
+                    message.textContent = "Multiple products found. Enter a more specific name.";
+                    return;
+                }
+
+                product = matches[0];
+            }
+
+            if (!product) {
+                message.textContent = "Product not found.";
+                return;
+            }
+
+            // Check if the product is already in the cart
+            const rows = products.querySelectorAll(".product-row");
+
+            for (const row of rows) {
+                const selected = row.querySelector("select");
+
+                if (selected.value === String(product.Id)) {
+                    const quantity = row.querySelector("input");
+                    quantity.value = Number(quantity.value) + 1;
+                    document.getElementById("product-search").value = "";
+                    return;
+                }
+            }
+
+            // Use an empty row or add another product row
+            let row = Array.from(rows).find(r => r.querySelector("select").value === "");
+
+            if (!row) {
+                document.getElementById("add-product").click();
+                row = products.querySelector(".product-row:last-child");
+            }
+
+            row.querySelector("select").value = product.Id;
+            row.querySelector("input").value = 1;
+
+            document.getElementById("product-search").value = "";
+        }
+
+        // Search button
+        document.getElementById("search-button").onclick = searchProduct;
+
+        // Enter key for barcode scanners or manual search
+        document.getElementById("product-search").onkeydown = function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                searchProduct();
+            }
+        };
+
+        // Update product numbers
+        function updateRows() {
+            const rows = products.querySelectorAll(".product-row");
+
+            rows.forEach((row, index) => {
+                const product = row.querySelector("select");
+                const quantity = row.querySelector("input");
+
+                product.name = `SaleItems[${index}].ProductId`;
+                product.id = `SaleItems_${index}__ProductId`;
+
+                quantity.name = `SaleItems[${index}].Quantity`;
+                quantity.id = `SaleItems_${index}__Quantity`;
+
+                row.querySelectorAll("label")[0].htmlFor = product.id;
+                row.querySelectorAll("label")[1].htmlFor = quantity.id;
+            });
+        }
+
+        // Add product
+        document.getElementById("add-product").onclick = function () {
+            const row = products.querySelector(".product-row").cloneNode(true);
+
+            row.querySelector("select").value = "";
+            row.querySelector("input").value = 1;
+
+            row.querySelectorAll("span").forEach(span => span.textContent = "");
+
+            products.appendChild(row);
+            updateRows();
+        };
+
+        // Remove product
+        products.onclick = function (event) {
+            if (event.target.classList.contains("remove-product")) {
+                const rows = products.querySelectorAll(".product-row");
+
+                if (rows.length > 1) {
+                    event.target.closest(".product-row").remove();
+                    updateRows();
+                }
+            }
+        };
+    </script>
+}

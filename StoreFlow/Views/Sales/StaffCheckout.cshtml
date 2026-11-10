@@ -1,0 +1,412 @@
+﻿@model StoreFlow.Models.CheckoutRequest
+
+@{
+    ViewData["Title"] = "Staff Checkout";
+}
+
+<h1>Staff Checkout</h1>
+
+<h4>Sale</h4>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create">
+            <div asp-validation-summary="All" class="text-danger"></div>
+
+            <input asp-for="CheckoutType" type="hidden" />
+
+            
+            <div class="form-group">
+                <label asp-for="CashierId" class="control-label">Cashier</label>
+                <select asp-for="CashierId" asp-items="ViewBag.CashierId" class="form-control">
+                    <option value="">-- Select Cashier (Staff Checkout Only) --</option>
+                </select>
+                <span asp-validation-for="CashierId" class="text-danger"></span>
+            </div>
+
+
+
+
+            <div class="form-group">
+                <label asp-for="PaymentMethod" class="control-label"></label>
+                <select asp-for="PaymentMethod"
+                        asp-items="Html.GetEnumSelectList<StoreFlow.Models.PaymentMethod>()"
+                        class="form-control">
+                </select>
+                <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+            </div>
+
+
+
+
+            
+            <div id="cash-payment">
+                <div class="form-group">
+                    <label asp-for="CashReceived" class="control-label">Cash Received ($)</label>
+                    <input asp-for="CashReceived" class="form-control" type="number" step="0.01" min="0" />
+                    <span asp-validation-for="CashReceived" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label">Change Due</label>
+                    <input id="change-due" class="form-control" value="$0.00" readonly />
+                </div>
+            </div>
+
+            <div id="card-payment" style="display:none;">
+                <div class="form-group">
+                    <label asp-for="TestCardCode" class="control-label">Test Card Code</label>
+                    <input asp-for="TestCardCode" class="form-control"
+                           placeholder="Enter TEST1234" autocomplete="off" />
+                    <span asp-validation-for="TestCardCode" class="text-danger"></span>
+                </div>
+                <p class="text-muted">Simulation only. Do not enter real card information.</p>
+            </div>
+
+            <p id="payment-message" class="text-danger"></p>
+
+
+
+
+
+            
+            <h5>Products</h5>
+
+            
+            <div class="form-group">
+                <label class="control-label">Search Product</label>
+                <input type="text" id="product-search" class="form-control"
+                       placeholder="Enter name, SKU, or barcode" />
+            </div>
+
+            <button type="button" id="search-button" class="btn btn-secondary">
+                Add by Search
+            </button>
+
+            <p id="search-message" class="text-danger"></p>
+
+
+            <div id="products">
+                <div class="product-row">
+                    <div class="form-group">
+                        <label asp-for="SaleItems[0].ProductId" class="control-label">Product</label>
+                        <select asp-for="SaleItems[0].ProductId"
+                                asp-items="ViewBag.ProductId"
+                                class="form-control">
+                            <option value="">-- Select Product --</option>
+                        </select>
+                        <span asp-validation-for="SaleItems[0].ProductId" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="SaleItems[0].Quantity" class="control-label">Quantity</label>
+                        <input asp-for="SaleItems[0].Quantity" class="form-control" min="1" />
+                        <span asp-validation-for="SaleItems[0].Quantity" class="text-danger"></span>
+                    </div>
+
+                    <button type="button" class="btn btn-danger remove-product">
+                        Remove Product
+                    </button>
+
+                    <hr />
+                </div>
+            </div>
+
+            <button type="button" id="add-product" class="btn btn-secondary">Add Product</button>
+
+            <div class="form-group">
+                <input type="submit" value="Complete Sale" class="btn btn-primary" />
+            </div>
+
+        
+        </form>
+    </div>
+
+    <div class="col-md-6">
+        <div class="border rounded p-3">
+            <h4>Customer Display</h4>
+            <hr />
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="customer-products">
+                </tbody>
+            </table>
+
+            <dl class="row">
+                <dt class="col-sm-6">Subtotal</dt>
+                <dd class="col-sm-6" id="customer-subtotal">$0.00</dd>
+
+                <dt class="col-sm-6">Discount</dt>
+                <dd class="col-sm-6">$0.00</dd>
+
+                <dt class="col-sm-6">Tax</dt>
+                <dd class="col-sm-6">$0.00</dd>
+
+                <dt class="col-sm-6">Estimated Total</dt>
+                <dd class="col-sm-6">
+                    <strong id="customer-total">$0.00</strong>
+                </dd>
+            </dl>
+        </div>
+    </div>
+</div>
+
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+
+
+
+
+
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    
+    <script>
+        const products = document.getElementById("products");
+        let currentTotal = 0;
+
+
+
+        
+        const productList = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ProductSearch));
+
+        // Search by name, SKU, or barcode
+        function searchProduct() {
+            const search = document.getElementById("product-search").value.trim().toLowerCase();
+            const message = document.getElementById("search-message");
+
+            message.textContent = "";
+
+            if (search === "") {
+                message.textContent = "Enter a product name, SKU, or barcode.";
+                return;
+            }
+
+            // Find exact SKU, barcode, or name first
+            let product = productList.find(p =>
+                p.SKU.toLowerCase() === search ||
+                (p.Barcode && p.Barcode.toLowerCase() === search) ||
+                p.Name.toLowerCase() === search
+            );
+
+            // Otherwise, search by part of the product name
+            if (!product) {
+                const matches = productList.filter(p =>
+                    p.Name.toLowerCase().includes(search)
+                );
+
+                if (matches.length > 1) {
+                    message.textContent = "Multiple products found. Enter a more specific name.";
+                    return;
+                }
+
+                product = matches[0];
+            }
+
+            if (!product) {
+                message.textContent = "Product not found.";
+                return;
+            }
+
+            // Check if the product is already in the cart
+            const rows = products.querySelectorAll(".product-row");
+
+            for (const row of rows) {
+                const selected = row.querySelector("select");
+
+                if (selected.value === String(product.Id)) {
+                    const quantity = row.querySelector("input");
+                    quantity.value = Number(quantity.value) + 1;
+                    updateCustomerDisplay();
+                    document.getElementById("product-search").value = "";
+                    return;
+                }
+            }
+
+            // Use an empty row or add another product row
+            let row = Array.from(rows).find(r => r.querySelector("select").value === "");
+
+            if (!row) {
+                document.getElementById("add-product").click();
+                row = products.querySelector(".product-row:last-child");
+            }
+
+            row.querySelector("select").value = product.Id;
+            row.querySelector("input").value = 1;
+
+            updateCustomerDisplay();
+            document.getElementById("product-search").value = "";
+        }
+
+        // Search button
+        document.getElementById("search-button").onclick = searchProduct;
+
+        // Enter key for barcode scanners or manual search
+        document.getElementById("product-search").onkeydown = function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                searchProduct();
+            }
+        };
+
+
+
+
+
+
+
+
+
+
+        
+        const prices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ProductPrices));
+
+        // Update customer display when products change
+        function updateCustomerDisplay() {
+            const table = document.getElementById("customer-products");
+            const rows = products.querySelectorAll(".product-row");
+
+            table.innerHTML = "";
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const product = row.querySelector("select");
+                const quantity = Number(row.querySelector("input").value);
+                const price = Number(prices[product.value] || 0);
+
+                if (product.value && quantity > 0) {
+                    const total = price * quantity;
+                    subtotal += total;
+
+                    const tr = table.insertRow();
+
+                    tr.insertCell().textContent = product.selectedOptions[0].text;
+                    tr.insertCell().textContent = quantity;
+                    tr.insertCell().textContent = "$" + price.toFixed(2);
+                    tr.insertCell().textContent = "$" + total.toFixed(2);
+                }
+            });
+
+            document.getElementById("customer-subtotal").textContent = "$" + subtotal.toFixed(2);
+
+            document.getElementById("customer-total").textContent = "$" + subtotal.toFixed(2);
+
+            currentTotal = subtotal;
+            updatePayment();
+        }
+
+        // Update display when product or quantity changes
+        products.addEventListener("change", updateCustomerDisplay);
+        products.addEventListener("input", updateCustomerDisplay);
+
+        updateCustomerDisplay();
+
+
+
+
+
+
+        // Update product numbers
+        function updateRows() {
+            const rows = products.querySelectorAll(".product-row");
+
+            rows.forEach((row, index) => {
+                const product = row.querySelector("select");
+                const quantity = row.querySelector("input");
+
+                product.name = `SaleItems[${index}].ProductId`;
+                product.id = `SaleItems_${index}__ProductId`;
+
+                quantity.name = `SaleItems[${index}].Quantity`;
+                quantity.id = `SaleItems_${index}__Quantity`;
+
+                row.querySelectorAll("label")[0].htmlFor = product.id;
+                row.querySelectorAll("label")[1].htmlFor = quantity.id;
+            });
+        }
+
+        // Add product
+        document.getElementById("add-product").onclick = function () {
+            const row = products.querySelector(".product-row").cloneNode(true);
+
+            row.querySelector("select").value = "";
+            row.querySelector("input").value = 1;
+
+            products.appendChild(row);
+            updateRows();
+            updateCustomerDisplay();
+        };
+
+        // Remove product
+        products.onclick = function (event) {
+            if (event.target.classList.contains("remove-product")) {
+                const rows = products.querySelectorAll(".product-row");
+
+                if (rows.length > 1) {
+                    event.target.closest(".product-row").remove();
+                    updateRows();
+                    updateCustomerDisplay();
+                }
+            }
+        };
+
+
+
+
+
+
+        
+        // Show payment fields based on selected method
+        function updatePayment() {
+            const method = document.getElementById("PaymentMethod").value;
+            const cash = document.getElementById("cash-payment");
+            const card = document.getElementById("card-payment");
+            const message = document.getElementById("payment-message");
+
+            cash.style.display = method === "0" ? "block" : "none";
+            card.style.display = method === "1" || method === "2" ? "block" : "none";
+
+            message.textContent = "";
+
+            // Calculate change for cash payment
+            if (method === "0") {
+                const cashInput = document.getElementById("CashReceived").value;
+                const received = Number(cashInput);
+                const change = received - currentTotal;
+
+                document.getElementById("change-due").value =
+                    cashInput === "" ? "Enter cash received" :
+                        received >= currentTotal ? "$" + change.toFixed(2) : "Not enough cash";
+            }
+
+            // Gift cards are not implemented yet
+            if (method === "3") {
+                message.textContent = "Gift card payments are not available yet.";
+            }
+        }
+
+        // Update payment when method or cash amount changes
+        document.getElementById("PaymentMethod").addEventListener("change", updatePayment);
+        document.getElementById("CashReceived").addEventListener("input", updatePayment);
+
+        updatePayment();
+
+    </script>
+
+}

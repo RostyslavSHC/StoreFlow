@@ -113,6 +113,37 @@
         <dd class="col-sm-10">
             <strong>@Model.Total.ToString("C")</strong>
         </dd>
+
+
+
+
+
+        @if (Model.PaymentMethod == StoreFlow.Models.PaymentMethod.Cash)
+        {
+            <dt class="col-sm-2">
+                Cash Received
+            </dt>
+            <dd class="col-sm-10">
+                @Model.CashReceived?.ToString("C")
+            </dd>
+
+            <dt class="col-sm-2">
+                Change Due
+            </dt>
+            <dd class="col-sm-10">
+                @Model.ChangeDue?.ToString("C")
+            </dd>
+        }
+
+
+
+
+
+
+
+
+
+
     </dl>
 </div>
 

@@ -1,6 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Net.ServerSentEvents;
 
 namespace StoreFlow.API.Models
 {
@@ -42,6 +41,16 @@ namespace StoreFlow.API.Models
         // Final amount paid - Subtotal minus discounts plus taxes
         [Column(TypeName = "decimal(10,2)")]
         public decimal Total { get; set; }
+
+
+        // Cash received from customer
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? CashReceived { get; set; }
+
+        // Change returned to customer
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? ChangeDue { get; set; }
+
 
         // Navigation property
         // 1 sale can contain many sale items (products purchased)

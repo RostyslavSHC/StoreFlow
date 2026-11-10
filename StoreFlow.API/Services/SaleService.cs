@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
 using StoreFlow.API.Models;
 
@@ -7,7 +8,7 @@ namespace StoreFlow.API.Services
     public class SaleService : ISaleService
     {
         private readonly AppDbContext _context;
-        
+
         // Constructor - Get AppDbContext using Dependency Injection
         public SaleService(AppDbContext context)
         {
@@ -30,9 +31,6 @@ namespace StoreFlow.API.Services
                 .Include(s => s.SaleItems)
                 .FirstOrDefaultAsync(s => s.Id == id);
         }
-
-
-
 
         // Create a new sale and update product stock
         public async Task<Sale> CreateAsync(CheckoutRequest sale)
@@ -101,8 +99,7 @@ namespace StoreFlow.API.Services
                 }
 
                 // Find product in database
-                var product = await _context.Products
-                    .FindAsync(item.ProductId);
+                var product = await _context.Products.FindAsync(item.ProductId);
 
                 if (product == null)
                 {
@@ -135,11 +132,49 @@ namespace StoreFlow.API.Services
                 product.StockQuantity -= item.Quantity;
             }
 
+            // Check payment method using the final total
+            if (sale.PaymentMethod == PaymentMethod.Cash)
+            {
+                // Cash is only available for Staff checkout
+                if (sale.CheckoutType == CheckoutType.SelfCheckout)
+                {
+                    throw new InvalidOperationException("Cash is not available for Self-Checkout.");
+                }
+
+                // Make sure customer gave enough cash
+                if (sale.CashReceived == null || sale.CashReceived < subtotal)
+                {
+                    throw new InvalidOperationException("Not enough cash received.");
+                }
+            }
+            else if (sale.PaymentMethod == PaymentMethod.DebitCard ||
+                     sale.PaymentMethod == PaymentMethod.CreditCard)
+            {
+                // Simulated card payment - Test codes only
+                if (sale.TestCardCode != "TEST1234")
+                {
+                    throw new InvalidOperationException("Invalid test card code.");
+                }
+            }
+            else if (sale.PaymentMethod == PaymentMethod.GiftCard)
+            {
+                // Gift card payments will be implemented later
+                throw new InvalidOperationException("Gift card payments are not available yet.");
+            }
+
             // Calculate sale totals
             newSale.Subtotal = subtotal;
             newSale.DiscountTotal = 0;
             newSale.TaxTotal = 0;
             newSale.Total = subtotal;
+
+
+            // Calculate cash received and change
+            if (sale.PaymentMethod == PaymentMethod.Cash)
+            {
+                newSale.CashReceived = sale.CashReceived;
+                newSale.ChangeDue = sale.CashReceived.Value - newSale.Total;
+            }
 
             // Save sale, sale items, and updated inventory
             _context.Sales.Add(newSale);
@@ -150,6 +185,5 @@ namespace StoreFlow.API.Services
 
             return newSale;
         }
-
     }
 }

@@ -33,6 +33,13 @@
         // Final amount paid - Subtotal minus discounts plus taxes
         public decimal Total { get; set; }
 
+        public decimal? CashReceived { get; set; }
+        public decimal? ChangeDue { get; set; }
+
+
+
+
+
         // Navigation property
         // 1 sale can contain many sale items (products purchased)
         public ICollection<SaleItem> SaleItems { get; set; } = new List<SaleItem>();

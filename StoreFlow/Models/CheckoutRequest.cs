@@ -8,6 +8,14 @@ namespace StoreFlow.Models
         public PaymentMethod PaymentMethod { get; set; } // Payment method selected at checkout
         public CheckoutType CheckoutType { get; set; } // Staff checkout or Self-checkout
         public int? CashierId { get; set; } // Employee Id - Optional for Self-checkout
+
+        // Amount of cash received from customer
+        [Range(typeof(decimal), "0", "99999999.99")]
+        public decimal? CashReceived { get; set; }
+
+        // Test card code for simulated card payments
+        public string? TestCardCode { get; set; }
+
         public List<CheckoutItemRequest> SaleItems { get; set; } = new List<CheckoutItemRequest>(); // Products and quantities included in the sale
     }
 
