@@ -16,6 +16,7 @@ public class ProductsController : Controller
     */
 
 
+
     private readonly HttpClient _httpClient;
 
     public ProductsController(IHttpClientFactory httpClientFactory)
