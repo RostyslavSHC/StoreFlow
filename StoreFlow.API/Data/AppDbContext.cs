@@ -17,5 +17,6 @@ namespace StoreFlow.API.Data
         public DbSet<Sale> Sales { get; set; } // Represents Sales table in database
         public DbSet<SaleItem> SaleItems { get; set; } // Represents SaleItems table in database
         public DbSet<Employee> Employees { get; set; } // Represents Employees table in database
+        public DbSet<Promotion> Promotions { get; set; }
     }
 }

@@ -15,6 +15,7 @@ builder.Services.AddScoped<IProductService, ProductService>(); // Register Produ
 builder.Services.AddScoped<ICategoryService, CategoryService>(); // Register CategoryService using Dependency Injection
 builder.Services.AddScoped<ISaleService, SaleService>(); // Register SaleService using Dependency Injection
 builder.Services.AddScoped<IEmployeeService, EmployeeService>(); // Register EmployeeService using Dependency Injection
+builder.Services.AddScoped<IPromotionService, PromotionService>();
 
 
 

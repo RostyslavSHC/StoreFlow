@@ -186,6 +186,40 @@ namespace StoreFlow.Controllers
 
 
 
+        // GET: Sales/CheckPromotion?code=SAVE10
+        [HttpGet]
+        public async Task<IActionResult> CheckPromotion(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                return BadRequest("Enter a promotion code.");
+            }
+
+            var response = await _httpClient.GetAsync(
+                $"api/Promotions/{Uri.EscapeDataString(code.Trim())}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return NotFound("Invalid or inactive promotion code.");
+            }
+
+            var promotion = await response.Content.ReadFromJsonAsync<object>();
+
+            return Json(promotion);
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

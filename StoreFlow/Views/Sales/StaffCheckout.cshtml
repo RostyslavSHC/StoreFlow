@@ -16,6 +16,19 @@
 
             <input asp-for="CheckoutType" type="hidden" />
 
+            <div class="form-group">
+                <label asp-for="PromotionCode" class="control-label">Promotion Code</label>
+                <input asp-for="PromotionCode" class="form-control"
+                       placeholder="Enter promotion code" />
+                <span asp-validation-for="PromotionCode" class="text-danger"></span>
+            </div>
+
+
+            <button type="button" id="apply-promotion" class="btn btn-secondary">Apply Promotion</button>
+            <p id="promotion-message"></p>
+
+
+
             
             <div class="form-group">
                 <label asp-for="CashierId" class="control-label">Cashier</label>
@@ -146,7 +159,7 @@
                 <dd class="col-sm-6" id="customer-subtotal">$0.00</dd>
 
                 <dt class="col-sm-6">Discount</dt>
-                <dd class="col-sm-6">$0.00</dd>
+                <dd class="col-sm-6" id="customer-discount">$0.00</dd>
 
                 <dt class="col-sm-6">Tax</dt>
                 <dd class="col-sm-6">$0.00</dd>
@@ -303,13 +316,109 @@
         
         const prices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ProductPrices));
 
-        // Update customer display when products change
+        
+
+
+
+        
+        let appliedPromotion = null;
+
+        // Apply promotion code
+        document.getElementById("apply-promotion").onclick = async function () {
+            const code = document.getElementById("PromotionCode").value.trim();
+            const message = document.getElementById("promotion-message");
+
+            appliedPromotion = null;
+            message.textContent = "";
+            message.className = "text-danger";
+            updateCustomerDisplay();
+
+            if (code === "") {
+                message.textContent = "Enter a promotion code.";
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    '@Url.Action("CheckPromotion", "Sales")?code=' + encodeURIComponent(code));
+
+                if (!response.ok) {
+                    message.textContent = "Invalid or inactive promotion code.";
+                    return;
+                }
+
+                const promotion = await response.json();
+
+                if (promotion.discountType === 2) {
+                    const rows = products.querySelectorAll(".product-row");
+                    let found = false;
+
+                    rows.forEach(row => {
+                        if (Number(row.querySelector("select").value) === promotion.productId) {
+                            found = true;
+                        }
+                    });
+
+                    if (!found) {
+                        message.textContent = "This promotion does not apply to the selected products.";
+                        return;
+                    }
+                }
+
+                appliedPromotion = promotion;
+                message.textContent = "Promotion applied: " + promotion.code;
+                message.className = "text-success";
+
+                updateCustomerDisplay();
+            }
+            catch {
+                message.textContent = "Unable to check promotion.";
+            }
+        };
+
+        // Clear the preview when the promotion code changes
+        document.getElementById("PromotionCode").addEventListener("input", function () {
+            appliedPromotion = null;
+
+            const message = document.getElementById("promotion-message");
+            message.textContent = "";
+            message.className = "text-danger";
+
+            updateCustomerDisplay();
+        });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        // Update customer display when products change or discounts change
         function updateCustomerDisplay() {
             const table = document.getElementById("customer-products");
             const rows = products.querySelectorAll(".product-row");
 
             table.innerHTML = "";
+
             let subtotal = 0;
+            let discount = 0;
 
             rows.forEach(row => {
                 const product = row.querySelector("select");
@@ -317,25 +426,75 @@
                 const price = Number(prices[product.value] || 0);
 
                 if (product.value && quantity > 0) {
-                    const total = price * quantity;
-                    subtotal += total;
+                    const lineTotal = price * quantity;
+                    subtotal += lineTotal;
 
                     const tr = table.insertRow();
 
                     tr.insertCell().textContent = product.selectedOptions[0].text;
                     tr.insertCell().textContent = quantity;
                     tr.insertCell().textContent = "$" + price.toFixed(2);
-                    tr.insertCell().textContent = "$" + total.toFixed(2);
+                    tr.insertCell().textContent = "$" + lineTotal.toFixed(2);
+
+                    // Product-specific discount
+                    if (appliedPromotion &&
+                        appliedPromotion.discountType === 2 &&
+                        Number(product.value) === appliedPromotion.productId) {
+
+                        discount += Math.round(
+                            (lineTotal * appliedPromotion.value / 100 + Number.EPSILON) * 100) / 100;
+                    }
                 }
             });
 
-            document.getElementById("customer-subtotal").textContent = "$" + subtotal.toFixed(2);
+            if (appliedPromotion) {
+                // Percentage discount on entire purchase
+                if (appliedPromotion.discountType === 0) {
+                    discount = Math.round(
+                        (subtotal * appliedPromotion.value / 100 + Number.EPSILON) * 100) / 100;
+                }
 
-            document.getElementById("customer-total").textContent = "$" + subtotal.toFixed(2);
+                // Fixed amount discount
+                else if (appliedPromotion.discountType === 1) {
+                    discount = Math.min(appliedPromotion.value, subtotal);
+                }
+            }
 
-            currentTotal = subtotal;
+
+
+
+
+            
+            if (appliedPromotion && appliedPromotion.discountType === 2 && discount === 0) {
+                appliedPromotion = null;
+
+                const message = document.getElementById("promotion-message");
+                message.textContent = "Promotion no longer applies to the selected products.";
+                message.className = "text-danger";
+            }
+
+
+
+
+
+
+
+            const finalTotal = Math.max(0, subtotal - discount);
+
+            document.getElementById("customer-subtotal").textContent =
+                "$" + subtotal.toFixed(2);
+
+            document.getElementById("customer-discount").textContent =
+                "-$" + discount.toFixed(2);
+
+            document.getElementById("customer-total").textContent =
+                "$" + finalTotal.toFixed(2);
+
+            // Cash change must use the discounted total
+            currentTotal = finalTotal;
             updatePayment();
         }
+
 
         // Update display when product or quantity changes
         products.addEventListener("change", updateCustomerDisplay);

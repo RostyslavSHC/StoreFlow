@@ -8,11 +8,13 @@ namespace StoreFlow.API.Services
     public class SaleService : ISaleService
     {
         private readonly AppDbContext _context;
+        private readonly IPromotionService _promotionService;
 
         // Constructor - Get AppDbContext using Dependency Injection
-        public SaleService(AppDbContext context)
+        public SaleService(AppDbContext context, IPromotionService promotionService)
         {
             _context = context;
+            _promotionService = promotionService;
         }
 
         // Get all sales from database
@@ -74,11 +76,75 @@ namespace StoreFlow.API.Services
                 throw new InvalidOperationException("Duplicate products in the sale.");
             }
 
+
+
+
+            // Find promotion code if one was entered
+            Promotion? promotion = null;
+
+            if (!string.IsNullOrWhiteSpace(sale.PromotionCode))
+            {
+                promotion = await _promotionService.GetByCodeAsync(sale.PromotionCode);
+
+                if (promotion == null)
+                {
+                    throw new InvalidOperationException("Invalid or inactive promotion code.");
+                }
+            }
+
+        
+
+
+
+
+
+
             // Create a database transaction to save everything together
             await using var transaction = await _context.Database
                 .BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
             decimal subtotal = 0;
+            decimal discountTotal = 0;
+            bool promotionProductFound = false;
+
+
+
+
+
+
+
+
+
+            // Check promotion details
+            if (promotion != null)
+            {
+                if (!Enum.IsDefined(promotion.DiscountType) ||
+                    promotion.Value <= 0)
+                {
+                    throw new InvalidOperationException("Invalid promotion.");
+                }
+
+                if (promotion.DiscountType == DiscountType.Percentage ||
+                    promotion.DiscountType == DiscountType.ProductPercentage)
+                {
+                    if (promotion.Value > 100)
+                    {
+                        throw new InvalidOperationException("Discount cannot exceed 100%.");
+                    }
+                }
+
+                if (promotion.DiscountType == DiscountType.ProductPercentage &&
+                    promotion.ProductId == null)
+                {
+                    throw new InvalidOperationException("Promotion has no product assigned.");
+                }
+            }
+
+
+
+
+
+
 
             // Create a new sale so the client cannot set prices or totals
             var newSale = new Sale
@@ -115,7 +181,23 @@ namespace StoreFlow.API.Services
 
                 // Calculate price using the database price
                 decimal lineTotal = product.Price * item.Quantity;
+                decimal itemDiscount = 0;
+
                 subtotal += lineTotal;
+
+                // Apply product-specific percentage discount
+                if (promotion != null &&
+                    promotion.DiscountType == DiscountType.ProductPercentage &&
+                    promotion.ProductId == product.Id)
+                {
+                    itemDiscount = Math.Round(
+                        lineTotal * promotion.Value / 100,
+                        2,
+                        MidpointRounding.AwayFromZero);
+
+                    discountTotal += itemDiscount;
+                    promotionProductFound = true;
+                }
 
                 // Save the purchased product information
                 newSale.SaleItems.Add(new SaleItem
@@ -124,13 +206,53 @@ namespace StoreFlow.API.Services
                     ProductName = product.Name,
                     Quantity = item.Quantity,
                     UnitPrice = product.Price,
-                    DiscountAmount = 0,
-                    LineTotal = lineTotal
+                    DiscountAmount = itemDiscount,
+                    LineTotal = lineTotal - itemDiscount
                 });
 
                 // Reduce inventory after the sale
                 product.StockQuantity -= item.Quantity;
             }
+
+
+
+
+
+
+
+            // Apply sale-wide discounts
+            if (promotion != null)
+            {
+                if (promotion.DiscountType == DiscountType.Percentage)
+                {
+                    discountTotal = Math.Round(
+                        subtotal * promotion.Value / 100,
+                        2,
+                        MidpointRounding.AwayFromZero);
+                }
+                else if (promotion.DiscountType == DiscountType.FixedAmount)
+                {
+                    discountTotal = Math.Min(promotion.Value, subtotal);
+                }
+                else if (promotion.DiscountType == DiscountType.ProductPercentage &&
+                         !promotionProductFound)
+                {
+                    throw new InvalidOperationException(
+                        "This promotion does not apply to the selected products.");
+                }
+            }
+
+            decimal finalTotal = subtotal - discountTotal;
+
+
+
+
+
+
+
+
+
+
 
             // Check payment method using the final total
             if (sale.PaymentMethod == PaymentMethod.Cash)
@@ -142,7 +264,7 @@ namespace StoreFlow.API.Services
                 }
 
                 // Make sure customer gave enough cash
-                if (sale.CashReceived == null || sale.CashReceived < subtotal)
+                if (sale.CashReceived == null || sale.CashReceived < finalTotal)
                 {
                     throw new InvalidOperationException("Not enough cash received.");
                 }
@@ -164,9 +286,9 @@ namespace StoreFlow.API.Services
 
             // Calculate sale totals
             newSale.Subtotal = subtotal;
-            newSale.DiscountTotal = 0;
+            newSale.DiscountTotal = discountTotal;
             newSale.TaxTotal = 0;
-            newSale.Total = subtotal;
+            newSale.Total = finalTotal;
 
 
             // Calculate cash received and change

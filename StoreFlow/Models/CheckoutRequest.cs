@@ -16,6 +16,9 @@ namespace StoreFlow.Models
         // Test card code for simulated card payments
         public string? TestCardCode { get; set; }
 
+        [StringLength(50)]
+        public string? PromotionCode { get; set; }
+
         public List<CheckoutItemRequest> SaleItems { get; set; } = new List<CheckoutItemRequest>(); // Products and quantities included in the sale
     }
 
