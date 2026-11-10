@@ -10,7 +10,7 @@
 <hr />
 
 <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <form asp-action="Create">
             <div asp-validation-summary="All" class="text-danger"></div>
 
@@ -104,9 +104,55 @@
                 <input type="submit" value="Complete Sale" class="btn btn-primary" />
             </div>
 
+        
         </form>
     </div>
+
+    <div class="col-md-6">
+        <div class="border rounded p-3">
+            <h4>Customer Display</h4>
+            <hr />
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="customer-products">
+                </tbody>
+            </table>
+
+            <dl class="row">
+                <dt class="col-sm-6">Subtotal</dt>
+                <dd class="col-sm-6" id="customer-subtotal">$0.00</dd>
+
+                <dt class="col-sm-6">Discount</dt>
+                <dd class="col-sm-6">$0.00</dd>
+
+                <dt class="col-sm-6">Tax</dt>
+                <dd class="col-sm-6">$0.00</dd>
+
+                <dt class="col-sm-6">Estimated Total</dt>
+                <dd class="col-sm-6">
+                    <strong id="customer-total">$0.00</strong>
+                </dd>
+            </dl>
+        </div>
+    </div>
 </div>
+
+
+
+
+
+
+
+
+
 
 <div>
     <a asp-action="Index">Back to List</a>
@@ -120,6 +166,53 @@
     <script>
         const products = document.getElementById("products");
         const productList = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ProductSearch));
+
+
+        
+        const prices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ProductPrices));
+
+        // Update customer display when products change
+        function updateCustomerDisplay() {
+            const table = document.getElementById("customer-products");
+            const rows = products.querySelectorAll(".product-row");
+
+            table.innerHTML = "";
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const product = row.querySelector("select");
+                const quantity = Number(row.querySelector("input").value);
+                const price = Number(prices[product.value] || 0);
+
+                if (product.value && quantity > 0) {
+                    const total = price * quantity;
+                    subtotal += total;
+
+                    const tr = table.insertRow();
+
+                    tr.insertCell().textContent = product.selectedOptions[0].text;
+                    tr.insertCell().textContent = quantity;
+                    tr.insertCell().textContent = "$" + price.toFixed(2);
+                    tr.insertCell().textContent = "$" + total.toFixed(2);
+                }
+            });
+
+            document.getElementById("customer-subtotal").textContent = "$" + subtotal.toFixed(2);
+            document.getElementById("customer-total").textContent = "$" + subtotal.toFixed(2);
+        }
+
+        // Update when product or quantity changes
+        products.addEventListener("change", updateCustomerDisplay);
+        products.addEventListener("input", updateCustomerDisplay);
+
+        updateCustomerDisplay();
+
+
+
+
+
+
+
 
         // Search by name, SKU, or barcode
         function searchProduct() {
@@ -168,6 +261,7 @@
                 if (selected.value === String(product.Id)) {
                     const quantity = row.querySelector("input");
                     quantity.value = Number(quantity.value) + 1;
+                    updateCustomerDisplay();
                     document.getElementById("product-search").value = "";
                     return;
                 }
@@ -184,6 +278,7 @@
             row.querySelector("select").value = product.Id;
             row.querySelector("input").value = 1;
 
+            updateCustomerDisplay();
             document.getElementById("product-search").value = "";
         }
 
@@ -228,6 +323,7 @@
 
             products.appendChild(row);
             updateRows();
+            updateCustomerDisplay();
         };
 
         // Remove product
@@ -238,6 +334,7 @@
                 if (rows.length > 1) {
                     event.target.closest(".product-row").remove();
                     updateRows();
+                    updateCustomerDisplay();
                 }
             }
         };

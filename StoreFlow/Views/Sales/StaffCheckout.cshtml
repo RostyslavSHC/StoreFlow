@@ -155,6 +155,32 @@
                 <dd class="col-sm-6">
                     <strong id="customer-total">$0.00</strong>
                 </dd>
+
+
+
+                
+                
+                <dt class="col-sm-6 customer-cash-detail" style="display:none;">
+                    Cash Received
+                </dt>
+                <dd class="col-sm-6 customer-cash-detail" id="customer-cash-received" style="display:none;">
+                    $0.00
+                </dd>
+
+                <dt class="col-sm-6 customer-cash-detail" style="display:none;">
+                    Change Due
+                </dt>
+                <dd class="col-sm-6 customer-cash-detail" style="display:none;">
+                    <strong id="customer-change-due">$0.00</strong>
+                </dd>
+
+
+
+
+
+
+
+
             </dl>
         </div>
     </div>
@@ -382,6 +408,11 @@
             cash.style.display = method === "0" ? "block" : "none";
             card.style.display = method === "1" || method === "2" ? "block" : "none";
 
+            // Show cash details on customer display
+            document.querySelectorAll(".customer-cash-detail").forEach(element => {
+                element.style.display = method === "0" ? "" : "none";
+            });
+
             message.textContent = "";
 
             // Calculate change for cash payment
@@ -393,6 +424,21 @@
                 document.getElementById("change-due").value =
                     cashInput === "" ? "Enter cash received" :
                         received >= currentTotal ? "$" + change.toFixed(2) : "Not enough cash";
+
+
+
+                
+                // Update cash information on customer display
+                document.getElementById("customer-cash-received").textContent =
+                    cashInput === "" ? "Not entered" : "$" + received.toFixed(2);
+
+                document.getElementById("customer-change-due").textContent =
+                    cashInput === "" ? "Not entered" :
+                        received >= currentTotal ? "$" + change.toFixed(2) :
+                            "Insufficient cash";
+
+
+
             }
 
             // Gift cards are not implemented yet
