@@ -125,6 +125,7 @@ namespace StoreFlow.API.Services
             existingProduct.Name = product.Name;
             existingProduct.Description = product.Description;
             existingProduct.Price = product.Price;
+            existingProduct.TaxRate = product.TaxRate;
             existingProduct.StockQuantity = product.StockQuantity;
             existingProduct.Notes = product.Notes;
             existingProduct.SKU = product.SKU;

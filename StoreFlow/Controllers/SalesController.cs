@@ -236,6 +236,12 @@ namespace StoreFlow.Controllers
             ViewBag.ProductPrices = (products ?? new List<Product>())
                 .ToDictionary(p => p.Id, p => p.Price);
 
+
+            // Product tax rates for the customer display
+            ViewBag.ProductTaxRates = (products ?? new List<Product>())
+                .ToDictionary(p => p.Id, p => p.TaxRate);
+
+
             // Products for searching by name, SKU, or barcode
             ViewBag.ProductSearch = products ?? new List<Product>();
 

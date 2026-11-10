@@ -107,7 +107,8 @@ namespace StoreFlow.API.Services
             decimal discountTotal = 0;
             bool promotionProductFound = false;
 
-
+            // Remember the tax rate of each purchased product
+            Dictionary<int, decimal> taxRates = new Dictionary<int, decimal>();
 
 
 
@@ -183,6 +184,9 @@ namespace StoreFlow.API.Services
                 decimal lineTotal = product.Price * item.Quantity;
                 decimal itemDiscount = 0;
 
+                // Remember this product's tax rate
+                taxRates[product.Id] = product.TaxRate;
+
                 subtotal += lineTotal;
 
                 // Apply product-specific percentage discount
@@ -242,7 +246,49 @@ namespace StoreFlow.API.Services
                 }
             }
 
-            decimal finalTotal = subtotal - discountTotal;
+
+            // Calculate tax after discounts
+            decimal taxTotal = 0;
+
+            foreach (var saleItem in newSale.SaleItems)
+            {
+                decimal taxableAmount = saleItem.LineTotal;
+
+                // Share sale-wide discounts between purchased products
+                if (promotion != null &&
+                    (promotion.DiscountType == DiscountType.Percentage ||
+                     promotion.DiscountType == DiscountType.FixedAmount) &&
+                    subtotal > 0)
+                {
+                    decimal itemDiscount = saleItem.LineTotal / subtotal * discountTotal;
+                    taxableAmount -= itemDiscount;
+                }
+
+                // Calculate tax using the product's tax rate
+                decimal taxRate = taxRates[saleItem.ProductId];
+
+                decimal itemTax = Math.Round(
+                    taxableAmount * taxRate / 100,
+                    2,
+                    MidpointRounding.AwayFromZero);
+
+                taxTotal += itemTax;
+            }
+
+            // Final total includes discounts and tax
+            decimal finalTotal = subtotal - discountTotal + taxTotal;
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -287,7 +333,7 @@ namespace StoreFlow.API.Services
             // Calculate sale totals
             newSale.Subtotal = subtotal;
             newSale.DiscountTotal = discountTotal;
-            newSale.TaxTotal = 0;
+            newSale.TaxTotal = taxTotal;
             newSale.Total = finalTotal;
 
 

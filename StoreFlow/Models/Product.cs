@@ -39,6 +39,11 @@ namespace StoreFlow.Models
         [StringLength(50)]
         public string? Barcode { get; set; }
 
+
+        [Range(0, 13)]
+        public decimal TaxRate { get; set; } = 13;
+
+
         // Foreign key to Category - Store CategoryId to create relationship between Product and Category
         public int CategoryId { get; set; }
 

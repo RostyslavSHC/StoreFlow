@@ -28,6 +28,24 @@
                 <input asp-for="Price" class="form-control" />
                 <span asp-validation-for="Price" class="text-danger"></span>
             </div>
+
+            
+
+
+            <div class="form-group">
+                <label asp-for="TaxRate" class="control-label">Tax Rate</label>
+                <select asp-for="TaxRate" class="form-control">
+                    <option value="13">13% - Standard HST</option>
+                    <option value="0">0% - Basic Groceries</option>
+                    <option value="5">5% - Qualifying Items</option>
+                </select>
+                <span asp-validation-for="TaxRate" class="text-danger"></span>
+            </div>
+
+
+
+
+
             <div class="form-group">
                 <label asp-for="StockQuantity" class="control-label"></label>
                 <input asp-for="StockQuantity" class="form-control" />

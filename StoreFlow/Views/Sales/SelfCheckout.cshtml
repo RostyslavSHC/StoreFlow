@@ -147,7 +147,7 @@
                 <dd class="col-sm-6" id="customer-discount">$0.00</dd>
 
                 <dt class="col-sm-6">Tax</dt>
-                <dd class="col-sm-6">$0.00</dd>
+                <dd class="col-sm-6" id="customer-tax">$0.00</dd>
 
                 <dt class="col-sm-6">Estimated Total</dt>
                 <dd class="col-sm-6">
@@ -184,7 +184,8 @@
         
         const prices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ProductPrices));
 
-
+        // Tax rates for each product
+        const taxRates = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ProductTaxRates));
 
         
         let appliedPromotion = null;
@@ -285,6 +286,8 @@
 
             let subtotal = 0;
             let discount = 0;
+            let taxTotal = 0;
+            let cartItems = [];
 
             rows.forEach(row => {
                 const product = row.querySelector("select");
@@ -295,6 +298,11 @@
                     const lineTotal = price * quantity;
                     subtotal += lineTotal;
 
+                    cartItems.push({
+                        productId: Number(product.value),
+                        lineTotal: lineTotal,
+                        taxRate: Number(taxRates[product.value] || 0)
+                    });
                     const tr = table.insertRow();
 
                     tr.insertCell().textContent = product.selectedOptions[0].text;
@@ -344,13 +352,52 @@
 
 
 
-            const finalTotal = Math.max(0, subtotal - discount);
+            
+            // Calculate tax after discounts
+            cartItems.forEach(item => {
+                let taxableAmount = item.lineTotal;
+
+                // Product-specific discount
+                if (appliedPromotion &&
+                    appliedPromotion.discountType === 2 &&
+                    appliedPromotion.productId === item.productId) {
+
+                    const itemDiscount = Math.round(
+                        item.lineTotal * appliedPromotion.value / 100 * 100) / 100;
+
+                    taxableAmount -= itemDiscount;
+                }
+
+                // General percentage or fixed amount discount
+                if (appliedPromotion &&
+                    (appliedPromotion.discountType === 0 ||
+                        appliedPromotion.discountType === 1) &&
+                    subtotal > 0) {
+
+                    taxableAmount -= item.lineTotal / subtotal * discount;
+                }
+
+                // Calculate tax for this product
+                const itemTax = Math.round(
+                    taxableAmount * item.taxRate / 100 * 100) / 100;
+
+                taxTotal += itemTax;
+            });
+
+            taxTotal = Math.round(taxTotal * 100) / 100;
+
+            // Final total includes tax
+            const finalTotal = Math.max(0, subtotal - discount + taxTotal);
+
 
             document.getElementById("customer-subtotal").textContent =
                 "$" + subtotal.toFixed(2);
 
             document.getElementById("customer-discount").textContent =
                 "-$" + discount.toFixed(2);
+
+            document.getElementById("customer-tax").textContent =
+                "$" + taxTotal.toFixed(2);
 
             document.getElementById("customer-total").textContent =
                 "$" + finalTotal.toFixed(2);

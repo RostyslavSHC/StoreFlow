@@ -95,7 +95,7 @@ public class ProductsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Name,Description,Price,StockQuantity,Notes,SKU,Barcode,CategoryId")] Product product)
+    public async Task<IActionResult> Create([Bind("Name,Description,Price,TaxRate,StockQuantity,Notes,SKU,Barcode,CategoryId")] Product product)
     {
         if (ModelState.IsValid)
         {
@@ -192,7 +192,7 @@ public class ProductsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Description,Price,StockQuantity,Notes,SKU,Barcode,CategoryId")] Product product)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Description,Price,TaxRate,StockQuantity,Notes,SKU,Barcode,CategoryId")] Product product)
     {
         if (id != product.Id)
         {
