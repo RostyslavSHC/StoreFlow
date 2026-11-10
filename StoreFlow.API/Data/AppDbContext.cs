@@ -10,12 +10,12 @@ namespace StoreFlow.API.Data
         {
         }
 
+        public DbSet<Category> Categories { get; set; } // Represents Category table in database
 
+        public DbSet<Product> Products { get; set; } // Represents Products table in database
 
-        // Represents the Category table in database
-        public DbSet<Category> Categories { get; set; }
-
-        // Represents the Products table in database
-        public DbSet<Product> Products { get; set; }
+        public DbSet<Sale> Sales { get; set; } // Represents Sales table in database
+        public DbSet<SaleItem> SaleItems { get; set; } // Represents SaleItems table in database
+        public DbSet<Employee> Employees { get; set; } // Represents Employees table in database
     }
 }

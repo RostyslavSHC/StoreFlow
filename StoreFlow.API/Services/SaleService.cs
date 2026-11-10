@@ -1,0 +1,155 @@
+﻿using Microsoft.EntityFrameworkCore;
+using StoreFlow.API.Data;
+using StoreFlow.API.Models;
+
+namespace StoreFlow.API.Services
+{
+    public class SaleService : ISaleService
+    {
+        private readonly AppDbContext _context;
+        
+        // Constructor - Get AppDbContext using Dependency Injection
+        public SaleService(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        // Get all sales from database
+        public async Task<List<Sale>> GetAllAsync()
+        {
+            return await _context.Sales
+                .Include(s => s.Cashier)
+                .ToListAsync();
+        }
+
+        // Get sale by Id, including purchased products and cashier
+        public async Task<Sale?> GetByIdAsync(int id)
+        {
+            return await _context.Sales
+                .Include(s => s.Cashier)
+                .Include(s => s.SaleItems)
+                .FirstOrDefaultAsync(s => s.Id == id);
+        }
+
+
+
+
+        // Create a new sale and update product stock
+        public async Task<Sale> CreateAsync(CheckoutRequest sale)
+        {
+            // Check if the sale contains any products
+            if (sale.SaleItems == null || !sale.SaleItems.Any())
+            {
+                throw new InvalidOperationException("Sale must contain at least one product.");
+            }
+
+            // Check if payment and checkout types are valid
+            if (!Enum.IsDefined(sale.PaymentMethod) || !Enum.IsDefined(sale.CheckoutType))
+            {
+                throw new InvalidOperationException("Invalid payment or checkout type.");
+            }
+
+            // Check cashier information
+            if (sale.CheckoutType == CheckoutType.Staff)
+            {
+                if (sale.CashierId == null)
+                {
+                    throw new InvalidOperationException("Select a cashier.");
+                }
+
+                bool cashierExists = await _context.Employees
+                    .AnyAsync(e => e.Id == sale.CashierId && e.IsActive);
+
+                if (!cashierExists)
+                {
+                    throw new InvalidOperationException("Cashier does not exist or is inactive.");
+                }
+            }
+            else
+            {
+                sale.CashierId = null;
+            }
+
+            // Prevent adding the same product twice in one sale
+            if (sale.SaleItems.Select(si => si.ProductId).Distinct().Count() != sale.SaleItems.Count)
+            {
+                throw new InvalidOperationException("Duplicate products in the sale.");
+            }
+
+            // Create a database transaction to save everything together
+            await using var transaction = await _context.Database
+                .BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+            decimal subtotal = 0;
+
+            // Create a new sale so the client cannot set prices or totals
+            var newSale = new Sale
+            {
+                SaleDate = DateTime.UtcNow,
+                PaymentMethod = sale.PaymentMethod,
+                CheckoutType = sale.CheckoutType,
+                CashierId = sale.CashierId
+            };
+
+            // Go through each product in the sale
+            foreach (var item in sale.SaleItems)
+            {
+                // Quantity must be at least 1
+                if (item.Quantity <= 0)
+                {
+                    throw new InvalidOperationException("Invalid product quantity.");
+                }
+
+                // Find product in database
+                var product = await _context.Products
+                    .FindAsync(item.ProductId);
+
+                if (product == null)
+                {
+                    throw new InvalidOperationException("Product does not exist.");
+                }
+
+                // Check if there is enough stock
+                if (product.StockQuantity < item.Quantity)
+                {
+                    throw new InvalidOperationException(
+                        $"Not enough stock for {product.Name}.");
+                }
+
+                // Calculate price using the database price
+                decimal lineTotal = product.Price * item.Quantity;
+                subtotal += lineTotal;
+
+                // Save the purchased product information
+                newSale.SaleItems.Add(new SaleItem
+                {
+                    ProductId = product.Id,
+                    ProductName = product.Name,
+                    Quantity = item.Quantity,
+                    UnitPrice = product.Price,
+                    DiscountAmount = 0,
+                    LineTotal = lineTotal
+                });
+
+                // Reduce inventory after the sale
+                product.StockQuantity -= item.Quantity;
+            }
+
+            // Calculate sale totals
+            newSale.Subtotal = subtotal;
+            newSale.DiscountTotal = 0;
+            newSale.TaxTotal = 0;
+            newSale.Total = subtotal;
+
+            // Save sale, sale items, and updated inventory
+            _context.Sales.Add(newSale);
+            await _context.SaveChangesAsync();
+
+            // Complete the database transaction
+            await transaction.CommitAsync();
+
+            return newSale;
+        }
+
+    }
+}
