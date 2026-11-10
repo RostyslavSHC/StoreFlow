@@ -15,6 +15,7 @@ public class ProductsController : Controller
         _context = context;
     */
 
+
     private readonly HttpClient _httpClient;
 
     public ProductsController(IHttpClientFactory httpClientFactory)
