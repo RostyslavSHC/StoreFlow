@@ -4,6 +4,7 @@ using System.Text.Json.Serialization; // Needed to use [JsonIgnore] when convert
 
 namespace StoreFlow.API.Models
 {
+    // Represents product category in store, including its name and it's products
     public class Category
     {
         // Primary key

@@ -17,7 +17,7 @@ public class ProductsController : Controller
 
 
 
-    private readonly HttpClient _httpClient;
+    private readonly HttpClient _httpClient; // HttpClient is used to send requests to the API
 
     public ProductsController(IHttpClientFactory httpClientFactory)
     {

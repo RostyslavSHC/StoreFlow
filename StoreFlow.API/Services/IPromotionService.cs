@@ -4,6 +4,7 @@ namespace StoreFlow.API.Services
 {
     public interface IPromotionService
     {
-        Task<Promotion?> GetByCodeAsync(string code);
+        // Interface that defines what operations the PromotionService must have
+        Task<Promotion?> GetByCodeAsync(string code); // Get a promotion by its code, returns null if not found
     }
 }

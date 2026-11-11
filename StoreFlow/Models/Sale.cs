@@ -3,7 +3,7 @@
     public class Sale
     {
         // Primary key - Id of sale
-        public int Id { get; set; }
+        public int Id { get; set; } // Primary key - Id of sale
 
         // Date and time of sale
         public DateTime SaleDate { get; set; }
@@ -33,10 +33,11 @@
         // Final amount paid - Subtotal minus discounts plus taxes
         public decimal Total { get; set; }
 
+        // How much cash the customer gives
         public decimal? CashReceived { get; set; }
+
+        // Given cash - final price
         public decimal? ChangeDue { get; set; }
-
-
 
 
 

@@ -18,8 +18,8 @@ namespace StoreFlow.Models
         public string? Description { get; set; }
 
         // Price - Can't be negative
-        [Range(typeof(decimal), "0", "99999999.99")] // Range - Picks a number between integers/decimals, however, we want to use decimal for price, so we specify the type as decimal
-        [Column(TypeName = "decimal(10,2)")] // Column - Define how to store value in database. TypeName - Specify the data type and precision for decimal values in database (10 digits total, 2 decimal places)
+        [Range(typeof(decimal), "0", "99999999.99")] // Range - Picks aumber between integers/decimals, however, we want to use decimal for price, so we specify the type as decimal
+        [Column(TypeName = "decimal(10,2)")] // Column - Define how to store value in database. TypeName - Specify data type and precision for decimal values in database (10 digits total, 2 decimal places)
         public decimal Price { get; set; }
 
         // Stock quantity - Can't be negative
@@ -39,7 +39,7 @@ namespace StoreFlow.Models
         [StringLength(50)]
         public string? Barcode { get; set; }
 
-
+        // Tax of each item (some items are non taxable, others are 5% or 13%
         [Range(0, 13)]
         public decimal TaxRate { get; set; } = 13;
 

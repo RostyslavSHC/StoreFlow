@@ -1,5 +1,6 @@
 ﻿namespace StoreFlow.Models
 {
+    // Represents employee in store, with their properties
     public class Employee
     {
         // Primary key - Id of the employee

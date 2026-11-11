@@ -40,6 +40,7 @@ namespace StoreFlow.API.Models
         public string? Barcode { get; set; }
 
 
+        // Tax for the item (0%, 5%, 13%). By default it is 13%
         [Range(0, 13)]
         [Column(TypeName = "decimal(5,2)")]
         public decimal TaxRate { get; set; } = 13;

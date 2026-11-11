@@ -2,7 +2,9 @@
 
 namespace StoreFlow.API.Models
 {
-    // Entire checkout, including payment method, type, cashier, purchased products
+
+    // Checkout information sent from MVC to API when customer makes a purchase
+    // API uses this information to process sale, validate payment, and save transaction
     public class CheckoutRequest
     {
         public PaymentMethod PaymentMethod { get; set; } // Payment method selected at checkout
@@ -13,10 +15,10 @@ namespace StoreFlow.API.Models
         [Range(typeof(decimal), "0", "99999999.99")]
         public decimal? CashReceived { get; set; }
 
-        // Test card code for simulated card payments
-        public string? TestCardCode { get; set; }
+        public string? TestCardCode { get; set; } // Test card code for simulated card payments
 
 
+        // Promotion code we apply. Not mandatory
         [StringLength(50)]
         public string? PromotionCode { get; set; }
 
