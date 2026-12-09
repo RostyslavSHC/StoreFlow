@@ -1,0 +1,26 @@
+﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations;
+using System;
+
+namespace StoreFlow.API.Entities
+{
+    public class InventoryEntity
+    {
+        [Key]
+        public int InventoryId { get; set; }
+
+        public int ProductId { get; set; }
+        public ProductEntity? Product { get; set; }
+
+        public int OnHand { get; set; }
+
+        public int OnHold { get; set; }
+
+        [NotMapped]
+        public int Available => OnHand - OnHold;
+
+        public int ReorderLevel { get; set; } = 10;
+
+        public DateTime LastUpdated { get; set; } = DateTime.UtcNow;
+    }
+}
