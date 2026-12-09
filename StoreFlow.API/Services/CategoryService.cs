@@ -1,6 +1,13 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using StoreFlow.API.Mappings;
+using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
-using StoreFlow.API.Models;
+using StoreFlow.API.Entities;
+using StoreFlow.API.Exceptions;
+using StoreFlow.Library.Shared.DTOs;
+using StoreFlow.Library.Shared.Interfaces;
 
 namespace StoreFlow.API.Services
 {
@@ -13,116 +20,48 @@ namespace StoreFlow.API.Services
             _context = context;
         }
 
-        public async Task<List<Category>> GetAllAsync()
+        public async Task<List<CategoryDto>> GetAllAsync()
         {
-            return await _context.Categories.ToListAsync();
+            var items = await _context.Categories
+                .AsNoTracking()
+                .ToListAsync();
+            return items.Select(x => x.ToDto()).ToList();
         }
 
-        public async Task<Category?> GetByIdAsync(int id)
+        public async Task<CategoryDto?> GetByIdAsync(int categoryId)
         {
-            return await _context.Categories
-                .FirstOrDefaultAsync(c => c.Id == id);
+            var entity = await _context.Categories
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.CategoryId == categoryId);
+            if (entity == null) throw new NotFoundException(nameof(CategoryEntity), categoryId);
+            var dto = entity.ToDto();
+            return dto;
         }
 
-
-
-
-
-
-
-
-
-        public async Task<Category> CreateAsync(Category category)
+        public async Task<CategoryDto> CreateAsync(CreateCategoryDto dto)
         {
-            // Remove unnecessary spaces
-            category.Name = category.Name.Trim();
-
-            // Check if category name already exists
-            bool categoryExists = await _context.Categories
-                .AnyAsync(c => c.Name == category.Name);
-
-            if (categoryExists)
-            {
-                throw new InvalidOperationException("This category already exists.");
-            }
-
-            // Save category to database
-            _context.Categories.Add(category);
+            var entity = dto.ToEntity();
+            _context.Categories.Add(entity);
             await _context.SaveChangesAsync();
-
-            return category;
+            return entity.ToDto();
         }
 
-
-
-
-        public async Task<bool> UpdateAsync(Category category)
+        public async Task<CategoryDto> UpdateAsync(int categoryId, UpdateCategoryDto dto)
         {
-            // Find the existing category
-            var existingCategory = await _context.Categories
-                .FindAsync(category.Id);
-
-            if (existingCategory == null)
-            {
-                return false;
-            }
-
-            // Remove unnecessary spaces
-            category.Name = category.Name.Trim();
-
-            // Check if another category already has this name
-            bool categoryExists = await _context.Categories
-                .AnyAsync(c => c.Name == category.Name && c.Id != category.Id);
-
-            if (categoryExists)
-            {
-                throw new InvalidOperationException("This category already exists.");
-            }
-
-            // Update category name
-            existingCategory.Name = category.Name;
-
+            var entity = await _context.Categories.FindAsync(categoryId);
+            if (entity == null) throw new NotFoundException(nameof(CategoryEntity), categoryId);
+            dto.ApplyTo(entity);
             await _context.SaveChangesAsync();
-
-            return true;
+            return entity.ToDto();
         }
 
-
-
-
-
-
-
-        public async Task<bool> DeleteAsync(int id)
+        public async Task DeleteAsync(int categoryId)
         {
-            // Find the category
-            var category = await _context.Categories.FindAsync(id);
-
-            if (category == null)
-            {
-                return false;
-            }
-
-            // Check if this category contains products
-            bool hasProducts = await _context.Products
-                .AnyAsync(p => p.CategoryId == id);
-
-            if (hasProducts)
-            {
-                throw new InvalidOperationException(
-                    "Cannot delete a category that contains products.");
-            }
-
-            // Remove category from database
-            _context.Categories.Remove(category);
+            var entity = await _context.Categories.FindAsync(categoryId);
+            if (entity == null) throw new NotFoundException(nameof(CategoryEntity), categoryId);
+            _context.Categories.Remove(entity);
             await _context.SaveChangesAsync();
-
-            return true;
         }
-
-
-
-
-
     }
 }
+

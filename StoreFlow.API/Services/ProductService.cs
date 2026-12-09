@@ -1,169 +1,79 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using StoreFlow.API.Mappings;
+using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
-using StoreFlow.API.Models;
+using StoreFlow.API.Entities;
+using StoreFlow.API.Exceptions;
+using StoreFlow.Library.Shared.DTOs;
+using StoreFlow.Library.Shared.Interfaces;
 
 namespace StoreFlow.API.Services
 {
     public class ProductService : IProductService
     {
         private readonly AppDbContext _context;
-        public ProductService (AppDbContext context)
+
+        public ProductService(AppDbContext context)
         {
             _context = context;
         }
 
-        public async Task<List<Product>> GetAllAsync()
+        public async Task<List<ProductDto>> GetAllAsync()
         {
-            return await _context.Products
-                .Include(p => p.Category)
+            var items = await _context.Products
+                .Include(x => x.Category)
+                .Include(x => x.SubCategory)
+                .AsNoTracking()
                 .ToListAsync();
+            return items.Select(x =>
+            {
+                var dto = x.ToDto();
+                dto.CategoryName = x.Category?.Name ?? string.Empty;
+                dto.SubCategoryName = x.SubCategory?.Name ?? string.Empty;
+                return dto;
+            }).ToList();
         }
 
-        public async Task<Product?> GetByIdAsync(int id)
+        public async Task<ProductDto?> GetByIdAsync(int productId)
         {
-            return await _context.Products
-                .Include(p => p.Category)
-                .FirstOrDefaultAsync(p => p.Id == id);
+            var entity = await _context.Products
+                .Include(x => x.Category)
+                .Include(x => x.SubCategory)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ProductId == productId);
+            if (entity == null) throw new NotFoundException(nameof(ProductEntity), productId);
+            var dto = entity.ToDto();
+            dto.CategoryName = entity.Category?.Name ?? string.Empty;
+            dto.SubCategoryName = entity.SubCategory?.Name ?? string.Empty;
+            return dto;
         }
 
-        public async Task<Product> CreateAsync(Product product)
+        public async Task<ProductDto> CreateAsync(CreateProductDto dto)
         {
-            // Remove unnecessary spaces
-            product.SKU = product.SKU.Trim();
-            product.Barcode = string.IsNullOrWhiteSpace(product.Barcode) ? null : product.Barcode.Trim();
-
-            // Check if SKU already exists
-            bool skuExists = await _context.Products
-                .AnyAsync(p => p.SKU == product.SKU);
-
-            if (skuExists)
-            {
-                throw new InvalidOperationException("This SKU already exists.");
-            }
-            
-            // Check if Barcode already exists
-            if (product.Barcode != null)
-            {
-                bool barcodeExists = await _context.Products
-                    .AnyAsync(p => p.Barcode == product.Barcode);
-
-                if (barcodeExists)
-                {
-                    throw new InvalidOperationException("This barcode already exists.");
-                }
-            }
-
-            // Check if selected Category exists
-            bool categoryExists = await _context.Categories
-                .AnyAsync(c => c.Id == product.CategoryId);
-            
-            if (!categoryExists)
-            {
-                throw new InvalidOperationException("Select a valid category.");
-            }
-
-            // Save product to database
-            _context.Products.Add(product);
+            var entity = dto.ToEntity();
+            _context.Products.Add(entity);
             await _context.SaveChangesAsync();
-
-            return product;
-
-
+            return entity.ToDto();
         }
 
-
-
-
-        public async Task<bool> UpdateAsync(Product product)
+        public async Task<ProductDto> UpdateAsync(int productId, UpdateProductDto dto)
         {
-            // Find the existing product
-            var existingProduct = await _context.Products
-                .FindAsync(product.Id);
-
-            if (existingProduct == null)
-            {
-                return false;
-            }
-
-            // Remove unnecessary spaces
-            product.SKU = product.SKU.Trim();
-            product.Barcode = string.IsNullOrWhiteSpace(product.Barcode) ? null : product.Barcode.Trim();
-
-            // Check if another product alredady has this SKU
-            bool skuExists = await _context.Products.AnyAsync(p => p.SKU == product.SKU && p.Id != product.Id);
-
-            if (skuExists)
-            {
-                throw new InvalidOperationException("This SKU already exists.");
-            }    
-
-
-
-            // Check if another product already has this Barcode
-            if (product.Barcode != null)
-            {
-                bool barcodeExists = await _context.Products
-                    .AnyAsync(p => p.Barcode == product.Barcode && p.Id != product.Id);
-
-                if (barcodeExists)
-                {
-                    throw new InvalidOperationException("This barcode already exists.");
-                }
-            }
-
-
-            // Check if selected Category exists
-            bool categoryExists = await _context.Categories
-                .AnyAsync(c => c.Id == product.CategoryId);
-
-            if (!categoryExists)
-            {
-                throw new InvalidOperationException("Select a valid category.");
-            }
-
-            // Update existing product
-            existingProduct.Name = product.Name;
-            existingProduct.Description = product.Description;
-            existingProduct.Price = product.Price;
-            existingProduct.StockQuantity = product.StockQuantity;
-            existingProduct.Notes = product.Notes;
-            existingProduct.SKU = product.SKU;
-            existingProduct.Barcode = product.Barcode;
-            existingProduct.CategoryId = product.CategoryId;
-
+            var entity = await _context.Products.FindAsync(productId);
+            if (entity == null) throw new NotFoundException(nameof(ProductEntity), productId);
+            dto.ApplyTo(entity);
             await _context.SaveChangesAsync();
-
-            return true;
+            return entity.ToDto();
         }
 
-
-
-
-
-        public async Task<bool> DeleteAsync(int id)
+        public async Task DeleteAsync(int productId)
         {
-            // Find product
-            var product = await _context.Products.FindAsync(id);
-
-            // return false if product doesn't exist
-            if (product == null)
-            {
-                return false;
-            }
-
-            // remove product from database
-            _context.Products.Remove(product);
+            var entity = await _context.Products.FindAsync(productId);
+            if (entity == null) throw new NotFoundException(nameof(ProductEntity), productId);
+            _context.Products.Remove(entity);
             await _context.SaveChangesAsync();
-
-            return true;
         }
-
-
-
-
-
-
-
-
     }
 }
+

@@ -3,6 +3,7 @@ using System;
 
 namespace StoreFlow.API.Entities
 {
+    /* Coupons can be Storewide, Category, or by Product */
     public class CouponEntity
     {
         [Key]

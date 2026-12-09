@@ -1,133 +1,53 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using StoreFlow.API.Models;
-using StoreFlow.API.Services;
+﻿using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using StoreFlow.Library.Shared.DTOs;
+using StoreFlow.Library.Shared.Interfaces;
 
 namespace StoreFlow.API.Controllers
 {
-    [Route("api/[controller]")]
+    [Authorize]
     [ApiController]
+    [Route("api/categories")]
     public class CategoriesController : ControllerBase
     {
-        private readonly ICategoryService _categoryService;
+        private readonly ICategoryService _service;
 
-        public CategoriesController(ICategoryService categoryService)
+        public CategoriesController(ICategoryService service)
         {
-            _categoryService = categoryService;
+            _service = service;
         }
 
-        // GET: api/Categories
+        [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Category>>> GetCategories()
-        {
-            return await _categoryService.GetAllAsync();
-        }
+        public async Task<ActionResult<List<CategoryDto>>> GetAll()
+            => Ok(await _service.GetAllAsync());
 
+        [AllowAnonymous]
+        [HttpGet("{categoryId}")]
+        public async Task<ActionResult<CategoryDto>> GetById(int categoryId)
+            => Ok(await _service.GetByIdAsync(categoryId));
 
-
-
-        // GET: api/Categories/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Category>> GetCategory(int id)
-        {
-            var category = await _categoryService.GetByIdAsync(id);
-
-            if (category == null)
-            {
-                return NotFound();
-            }
-
-            return category;
-        }
-
-
-
-
-        // POST: api/Categories
+        [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<ActionResult<Category>> PostCategory(Category category)
+        public async Task<ActionResult<CategoryDto>> Create([FromBody] CreateCategoryDto dto)
         {
-            try
-            {
-                var created = await _categoryService.CreateAsync(category);
-
-                return CreatedAtAction(
-                    nameof(GetCategory),
-                    new { id = created.Id },
-                    created);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(ex.Message);
-            }
+            var created = await _service.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { categoryId = created.CategoryId }, created);
         }
 
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{categoryId}")]
+        public async Task<ActionResult<CategoryDto>> Update(int categoryId, [FromBody] UpdateCategoryDto dto)
+            => Ok(await _service.UpdateAsync(categoryId, dto));
 
-
-
-
-
-        // PUT: api/Categories/5
-        [HttpPut("{id}")]
-        public async Task<IActionResult> PutCategory(int id, Category category)
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("{categoryId}")]
+        public async Task<IActionResult> Delete(int categoryId)
         {
-            // Check if URL ID matches Category ID
-            if (id != category.Id)
-            {
-                return BadRequest();
-            }
-
-            try
-            {
-                // Update category using service
-                bool updated = await _categoryService.UpdateAsync(category);
-
-                if (!updated)
-                {
-                    return NotFound();
-                }
-
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(ex.Message);
-            }
+            await _service.DeleteAsync(categoryId);
+            return NoContent();
         }
-
-
-
-
-
-
-
-
-        // DELETE: api/Categories/5
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteCategory(int id)
-        {
-            try
-            {
-                bool deleted = await _categoryService.DeleteAsync(id);
-
-                if (!deleted)
-                {
-                    return NotFound();
-                }
-
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(ex.Message);
-            }
-        }
-
-
-
-
-
-
-
-
     }
 }

@@ -2,6 +2,7 @@
 
 namespace StoreFlow.API.Entities
 {
+    /* Can be applied Storewide, Category, or by specific Product */
     public class DealEntity
     {
         [Key]

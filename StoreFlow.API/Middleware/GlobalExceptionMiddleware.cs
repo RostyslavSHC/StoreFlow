@@ -1,0 +1,34 @@
+﻿using System;
+using System.Net;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using StoreFlow.API.Exceptions;
+
+namespace StoreFlow.API.Middleware
+{
+    /* Meant to catch API exceptions globally
+     * rather than writing each catch out, we can handle them in one place
+     */
+    public class GlobalExceptionMiddleware
+    {
+        private readonly RequestDelegate _next;
+        public GlobalExceptionMiddleware(RequestDelegate next) => _next = next;
+
+        public async Task InvokeAsync(HttpContext context)
+        {
+            try { await _next(context); }
+            catch (Exception ex)
+            {
+                context.Response.ContentType = "application/json";
+                context.Response.StatusCode = ex switch
+                {
+                    NotFoundException => (int)HttpStatusCode.NotFound,
+                    BusinessRuleException => (int)HttpStatusCode.BadRequest,
+                    _ => (int)HttpStatusCode.InternalServerError
+                };
+                await context.Response.WriteAsync(JsonSerializer.Serialize(new { message = ex.Message }));
+            }
+        }
+    }
+}

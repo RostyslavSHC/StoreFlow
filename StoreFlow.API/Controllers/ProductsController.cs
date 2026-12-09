@@ -1,142 +1,53 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using StoreFlow.API.Models;
-using StoreFlow.API.Services;
+﻿using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using StoreFlow.Library.Shared.DTOs;
+using StoreFlow.Library.Shared.Interfaces;
 
 namespace StoreFlow.API.Controllers
 {
-    [Route("api/[controller]")]
+    [Authorize]
     [ApiController]
+    [Route("api/products")]
     public class ProductsController : ControllerBase
     {
-        private readonly IProductService _productService;
+        private readonly IProductService _service;
 
-        public ProductsController(IProductService productService)
+        public ProductsController(IProductService service)
         {
-            _productService = productService;
+            _service = service;
         }
 
-        // GET: api/Products
+        [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Product>>> GetProducts()
-        {
-            return await _productService.GetAllAsync();
-        }
+        public async Task<ActionResult<List<ProductDto>>> GetAll()
+            => Ok(await _service.GetAllAsync());
 
+        [AllowAnonymous]
+        [HttpGet("{productId}")]
+        public async Task<ActionResult<ProductDto>> GetById(int productId)
+            => Ok(await _service.GetByIdAsync(productId));
 
-
-
-        // GET: api/Products/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Product>> GetProduct(int id)
-        {
-            var product = await _productService.GetByIdAsync(id);
-
-            if (product == null)
-            {
-                return NotFound();
-            }
-
-            return product;
-        }
-
-
-
-
-
-
-
-
-        // POST: api/Products
+        [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<ActionResult<Product>> PostProduct(Product product)
+        public async Task<ActionResult<ProductDto>> Create([FromBody] CreateProductDto dto)
         {
-            try
-            {
-                var created = await _productService.CreateAsync(product);
-
-                return CreatedAtAction(
-                    nameof(GetProduct),
-                    new { id = created.Id },
-                    created);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(ex.Message);
-            }
+            var created = await _service.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { productId = created.ProductId }, created);
         }
 
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{productId}")]
+        public async Task<ActionResult<ProductDto>> Update(int productId, [FromBody] UpdateProductDto dto)
+            => Ok(await _service.UpdateAsync(productId, dto));
 
-
-
-
-
-
-
-
-
-
-        // PUT: api/Products/5
-        [HttpPut("{id}")]
-        public async Task<IActionResult> PutProduct(int id, Product product)
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("{productId}")]
+        public async Task<IActionResult> Delete(int productId)
         {
-            // Check if URL ID matches Product ID
-            if (id != product.Id)
-            {
-                return BadRequest();
-            }
-
-            try
-            {
-                // Update product using service
-                bool updated = await _productService.UpdateAsync(product);
-
-                if (!updated)
-                {
-                    return NotFound();
-                }
-
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(ex.Message);
-            }
-        }
-
-
-
-
-
-
-
-
-
-
-
-
-        // DELETE: api/Products/5
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteProduct(int id)
-        {
-            bool deleted = await _productService.DeleteAsync(id);
-
-            if (!deleted)
-            {
-                return NotFound();
-            }
-
+            await _service.DeleteAsync(productId);
             return NoContent();
         }
-
-
-
-
-
-
-
-
-
-
-
     }
 }

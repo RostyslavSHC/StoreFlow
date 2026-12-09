@@ -1,41 +1,119 @@
-using Microsoft.EntityFrameworkCore;
-using StoreFlow.API.Data;
 using StoreFlow.API.Services;
+using StoreFlow.Library.Shared.Interfaces;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.Tokens;
+using System;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using StoreFlow.API.Data;
+using StoreFlow.API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
-);
-
-
-
-
-builder.Services.AddScoped<IProductService, ProductService>(); // Register ProductService using Dependency Injection
-builder.Services.AddScoped<ICategoryService, CategoryService>(); // Register CategoryService using Dependency Injection
-
-
-
-
-
-// Add services to the container.
-
+// typical config
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
-var app = builder.Build();
+// Application Database Context
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// add the context accessor for specific operations
+builder.Services.AddHttpContextAccessor();
+
+// Add IdentityUser management
+builder.Services.AddIdentityCore<IdentityUser>(options =>
 {
-    app.MapOpenApi();
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireUppercase = false;
+})
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppDbContext>();
+
+
+// set JWT key fallback in case secret key setting fails or we are in debug/testing
+var jwtKey = builder.Configuration["JwtSettings:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    jwtKey = "DesignTimeFallbackKey_SetRealKeyInUserSecrets_32Chars!";
 }
 
-app.UseHttpsRedirection();
+// Authentication
+// JWT configuration
+// Validate Issuer, Audience, and Lifetime
+// Issuer = API
+// Audience = Client
+// Sign in - from set secret key
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["JwtSettings:Issuer"] ?? "StoreFlow.API",
+            ValidAudience = builder.Configuration["JwtSettings:Audience"] ?? "StoreFlow.Client",
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
 
+// Add Authorization
+builder.Services.AddAuthorization();
+
+
+// Add Scoped Sevice (Service Interface, and actual Service)
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ICouponService, CouponService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IDealService, DealService>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IOrderItemService, OrderItemService>();
+builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IShoppingCartService, ShoppingCartService>();
+builder.Services.AddScoped<IShoppingCartItemService, ShoppingCartItemService>();
+builder.Services.AddScoped<ISubCategoryService, SubCategoryService>();
+builder.Services.AddScoped<PosCustomerContextHelper>();
+builder.Services.AddScoped<IShoppingCartItemService, PosShoppingCartItemService>();
+builder.Services.AddScoped<IOrderService, PosOrderService>();
+builder.Services.AddScoped<ICustomerService, PosCustomerService>();
+var app = builder.Build();
+
+
+// Global Excpetion Handler - so we can route all exceptions through one spot rather than rewrite each single exception handle
+app.UseMiddleware<GlobalExceptionMiddleware>();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+// ALWAYS USE Authentication before Authorization
+app.UseAuthentication();
 app.UseAuthorization();
 
+// map controllers
 app.MapControllers();
 
+// Seed DB
+
+
+// Run APP
 app.Run();
+
+
+
+
+
+
+
+
+
+
+
+

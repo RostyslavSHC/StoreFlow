@@ -4,6 +4,7 @@ using System;
 
 namespace StoreFlow.API.Entities
 {
+    /* Availability is a calculated field */
     public class InventoryEntity
     {
         [Key]
