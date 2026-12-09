@@ -9,11 +9,14 @@ namespace StoreFlow.API.Middleware
 {
     /* Meant to catch API exceptions globally
      * rather than writing each catch out, we can handle them in one place
+     * You attach this after adding your services as MiddleWare for your
+     * Services in Program.cs: 
+     *  - app.UseMiddleware<GlobalExceptionHandler>();
      */
-    public class GlobalExceptionMiddleware
+    public class GlobalExceptionHandler
     {
         private readonly RequestDelegate _next;
-        public GlobalExceptionMiddleware(RequestDelegate next) => _next = next;
+        public GlobalExceptionHandler(RequestDelegate next) => _next = next;
 
         public async Task InvokeAsync(HttpContext context)
         {

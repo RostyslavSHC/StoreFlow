@@ -7,6 +7,14 @@ using StoreFlow.Library.Shared.Interfaces;
 
 namespace StoreFlow.API.Controllers
 {
+    /* SHOPPING CART ITEMS Controller
+     * This is to extend the shopping cart functionality so we can add/remove
+     * items in a cart, but also interact with them if needed on specific views 
+     * (e.g. the shopping cart screen)
+     * An shopping cart can be managed through lists or dictionaries, but its
+     * much clearer to manage the specific line item, similar to an orderlineitem
+     * in an order.
+     */
     [Authorize]
     [ApiController]
     [Route("api/shoppingcartitems")]

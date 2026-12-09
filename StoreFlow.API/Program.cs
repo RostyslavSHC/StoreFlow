@@ -88,7 +88,9 @@ var app = builder.Build();
 
 
 // Global Excpetion Handler - so we can route all exceptions through one spot rather than rewrite each single exception handle
-app.UseMiddleware<GlobalExceptionMiddleware>();
+app.UseMiddleware<GlobalExceptionHandler>();
+
+// Swagger enable
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

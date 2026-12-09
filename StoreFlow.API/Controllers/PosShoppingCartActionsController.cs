@@ -10,6 +10,15 @@ using StoreFlow.API.Services;
 
 namespace StoreFlow.API.Controllers
 {
+    /* SHOPPING CART ACTIONS Controller
+     * Check Out Process (Online & Walk-In)
+     *  - Walk-In orders are set to the 'Walk In User' and order status is set to 'Delivered' immediately
+     *  - Can print receipt of the order details page
+     * Coupon and Discount code application logic
+     *  - By default best discounts/deals are applied 
+     *  - Will be overridden by user entered coupons
+     *  - Can only apply one kind of discount (no doubling up)
+     */
     [Authorize]
     [ApiController]
     [Route("api/shoppingcarts")]

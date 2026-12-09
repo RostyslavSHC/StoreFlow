@@ -7,6 +7,9 @@ using StoreFlow.Library.Shared.Interfaces;
 
 namespace StoreFlow.API.Controllers
 {
+    /* INVENTORY
+     * ADMIN ONLY
+     */
     [Authorize(Roles = "Admin")]
     [ApiController]
     [Route("api/inventory")]

@@ -9,6 +9,12 @@ using StoreFlow.Library.Shared.DTOs;
 
 namespace StoreFlow.API.Controllers
 {
+    /* CUSTOEMR ORDERS Controller
+     * Customers can manage returns their orders
+     *  - Order is pending review once return is initiated
+     *  - Customer may select a specific item or the entire order
+     *  - Must provide a reason for the return
+     */
     [Authorize]
     [ApiController]
     [Route("api/orders")]

@@ -7,6 +7,12 @@ using StoreFlow.Library.Shared.Interfaces;
 
 namespace StoreFlow.API.Controllers
 {
+    /* DEALS
+     * Only Administrators can create/edit/delete deals.
+     * to set only admin tasks use 
+     * [Authorize(Roles = "Admin")]
+     * Viewing is aunonymous
+     */
     [Authorize]
     [ApiController]
     [Route("api/deals")]

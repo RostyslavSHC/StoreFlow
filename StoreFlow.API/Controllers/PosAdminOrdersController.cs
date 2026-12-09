@@ -12,6 +12,19 @@ using StoreFlow.Library.Shared.DTOs;
 
 namespace StoreFlow.API.Controllers
 {
+    /* ADMIN ORDERS Controller
+     * This is part of managing the dashboard and orders on the back end
+     * for the ADMIN PANEL
+     * Only ADMIN can view ALL orders
+     * To simulate an order processing service:
+     *      - Only ADMIN can progress an order to the next stage:
+     *      - Stages: "Pending", "Packaging", "BackOrder", "Shipped", "Delivered", "Cancelled"
+     *      - If an order has a shortage, it will be set to BackOrder
+     *      - ADMIN can request a restock of inventory and retry shipping
+     *      - Only ADMIN can approve returns:
+     *              - Can restock to inventory
+     *              - Mark as defective (can't be restocked)
+     */
     [Authorize(Roles = "Admin")]
     [ApiController]
     [Route("api/orders")]

@@ -7,6 +7,12 @@ using StoreFlow.Library.Shared.Interfaces;
 
 namespace StoreFlow.API.Controllers
 {
+    /* COUPONS
+     * Only Administrators can create/edit/delete coupons.
+     * to set only admin tasks use 
+     * [Authorize(Roles = "Admin")]
+     * Viewing is aunonymous
+     */
     [Authorize]
     [ApiController]
     [Route("api/coupons")]
