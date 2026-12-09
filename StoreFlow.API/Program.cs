@@ -33,9 +33,9 @@ builder.Services.AddIdentityCore<IdentityUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 
-
-// set JWT key fallback in case secret key setting fails or we are in debug/testing
+// set JWT key from configuration
 var jwtKey = builder.Configuration["JwtSettings:Key"];
+// set JWT key fallback in case secret key setting fails or we are in debug/testing
 if (string.IsNullOrWhiteSpace(jwtKey))
 {
     jwtKey = "DesignTimeFallbackKey_SetRealKeyInUserSecrets_32Chars!";
@@ -56,7 +56,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
+            // Check the issuer or default to API as the issuer.
             ValidIssuer = builder.Configuration["JwtSettings:Issuer"] ?? "StoreFlow.API",
+            // Check the audience/receiver or default to Client as the audience.
             ValidAudience = builder.Configuration["JwtSettings:Audience"] ?? "StoreFlow.Client",
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
@@ -100,8 +102,12 @@ app.UseAuthorization();
 // map controllers
 app.MapControllers();
 
-// Seed DB
-
+// Seed DB within Scope
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await DbSeeder.SeedAsync(db, scope.ServiceProvider);
+}
 
 // Run APP
 app.Run();
