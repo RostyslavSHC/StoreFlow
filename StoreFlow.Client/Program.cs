@@ -1,29 +1,73 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using StoreFlow.Client.Filters;
+using StoreFlow.Client.Infrastructure;
+using System.Net;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
+// attach controllers with ApiExceptionFilter extension as a catch all for service errors
+// can use this to hard redirect to specific views on whatever errors you set up
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<ApiExceptionFilter>();
+});
 
+// api base, default to local
+var apiBaseUrl = builder.Configuration["ApiBaseUrl"] ?? "http://localhost:5000/";
+
+// Add authentication - manage sessions through cookies
+// if stale, redirect for re-authentication from IdentityApi
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        // time out any stale session then redirect
+        options.Cookie.Name = ".StoreFlow.Client.Auth";
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        // changing to 5 for testing
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+        options.SlidingExpiration = true;
+    });
+
+// Add Authorization
+builder.Services.AddAuthorization();
+builder.Services.AddHttpClient("IdentityApi", client => client.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<BearerTokenHandler>();
+// Add All API Clients - extension method for Services
+builder.Services.AddAllApiClients(client => client.BaseAddress = new Uri(apiBaseUrl));
+
+
+// build
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+
+app.UseStaticFiles();
 app.UseRouting();
-
+// authenticate first
+app.UseAuthentication();
+// check expired
+app.Use(async (ctx, next) =>
+{
+    // if expired JWT then try redirect to login again
+    try { await next(); }
+    catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized && ctx.User?.Identity?.IsAuthenticated == true)
+    {
+        await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        var returnUrl = Uri.EscapeDataString(ctx.Request.Path + ctx.Request.QueryString);
+        ctx.Response.Redirect($"/Account/Login?returnUrl={returnUrl}");
+    }
+});
+// authorization next
 app.UseAuthorization();
-
-app.MapStaticAssets();
-
+// Default controller route
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
-
-
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+// Run
 app.Run();

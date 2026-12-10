@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-
-namespace StoreFlow.Library.Shared.DTOs
+﻿namespace StoreFlow.Library.Shared.DTOs
 {
     public partial class CreateDealDto
     {

@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace StoreFlow.Library.Shared.Exceptions
+﻿namespace StoreFlow.Library.Shared.Exceptions
 {
     /* Try to catch API Validatoin Exceptions and format them correctly
      *  - extends Exception class

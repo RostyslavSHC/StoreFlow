@@ -1,10 +1,7 @@
-﻿using System;
-using System.Security.Claims;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
 using StoreFlow.API.Entities;
+using System.Security.Claims;
 
 namespace StoreFlow.API.Services
 {
@@ -23,9 +20,9 @@ namespace StoreFlow.API.Services
 
         public async Task<CustomerEntity?> ResolveExistingCustomerAsync()
         {
-            var user   = _http.HttpContext?.User;
+            var user = _http.HttpContext?.User;
             var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier) ?? user?.FindFirstValue("sub");
-            var email  = user?.FindFirstValue(ClaimTypes.Email)
+            var email = user?.FindFirstValue(ClaimTypes.Email)
                       ?? user?.FindFirstValue("email")
                       ?? user?.Identity?.Name;
 
@@ -50,9 +47,9 @@ namespace StoreFlow.API.Services
             var existing = await ResolveExistingCustomerAsync();
             if (existing != null) return existing;
 
-            var user     = _http.HttpContext?.User;
-            var userId   = user?.FindFirstValue(ClaimTypes.NameIdentifier) ?? user?.FindFirstValue("sub");
-            var email    = user?.FindFirstValue(ClaimTypes.Email)
+            var user = _http.HttpContext?.User;
+            var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier) ?? user?.FindFirstValue("sub");
+            var email = user?.FindFirstValue(ClaimTypes.Email)
                         ?? user?.FindFirstValue("email")
                         ?? user?.Identity?.Name
                         ?? fallbackEmail;
@@ -60,10 +57,10 @@ namespace StoreFlow.API.Services
 
             var cust = new CustomerEntity
             {
-                UserId    = userId,
+                UserId = userId,
                 FirstName = namePart,
-                LastName  = fallbackLastName,
-                Email     = email,
+                LastName = fallbackLastName,
+                Email = email,
                 CreatedAt = DateTime.UtcNow
             };
             _context.Customers.Add(cust);
@@ -80,7 +77,7 @@ namespace StoreFlow.API.Services
                 cart = new ShoppingCartEntity
                 {
                     CustomerId = cust.CustomerId,
-                    CreatedAt  = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow
                 };
                 _context.ShoppingCarts.Add(cart);
                 await _context.SaveChangesAsync();

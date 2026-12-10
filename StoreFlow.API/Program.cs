@@ -1,14 +1,12 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using StoreFlow.API.Data;
+using StoreFlow.API.Middleware;
 using StoreFlow.API.Services;
 using StoreFlow.Library.Shared.Interfaces;
 using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.IdentityModel.Tokens;
-using System;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using StoreFlow.API.Data;
-using StoreFlow.API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 

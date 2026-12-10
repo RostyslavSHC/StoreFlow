@@ -1,8 +1,7 @@
-﻿using StoreFlow.API.Entities;
-using System.Linq;
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using StoreFlow.API.Entities;
 
 namespace StoreFlow.API.Data
 {
@@ -23,7 +22,7 @@ namespace StoreFlow.API.Data
         public DbSet<OrderEntity> Orders => Set<OrderEntity>();
         public DbSet<OrderItemEntity> OrderItems => Set<OrderItemEntity>();
         #endregion
-    
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

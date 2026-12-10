@@ -1,9 +1,6 @@
-﻿using System;
+﻿using StoreFlow.API.Exceptions;
 using System.Net;
 using System.Text.Json;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using StoreFlow.API.Exceptions;
 
 namespace StoreFlow.API.Middleware
 {

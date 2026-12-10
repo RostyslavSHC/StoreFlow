@@ -1,7 +1,4 @@
-﻿using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
@@ -84,17 +81,17 @@ namespace StoreFlow.API.Controllers
             if (cart == null || !cart.Items.Any()) return BadRequest("Your cart is empty.");
 
             decimal subTotal = cart.Items.Sum(i => (i.Quantity * i.UnitPrice) - i.DiscountAmount);
-            decimal tax      = Math.Round(subTotal * 0.13m, 2);
+            decimal tax = Math.Round(subTotal * 0.13m, 2);
 
             var order = new OrderEntity
             {
                 OrderNumber = $"ORD-{DateTime.UtcNow:yyyy}-{Random.Shared.Next(1000, 9999)}",
-                CustomerId  = cust.CustomerId,
-                OrderDate   = DateTime.UtcNow,
-                SubTotal    = subTotal,
-                TaxAmount   = tax,
+                CustomerId = cust.CustomerId,
+                OrderDate = DateTime.UtcNow,
+                SubTotal = subTotal,
+                TaxAmount = tax,
                 TotalAmount = subTotal + tax,
-                Status      = "Pending"
+                Status = "Pending"
             };
             _context.Orders.Add(order);
             await _context.SaveChangesAsync();
@@ -103,11 +100,11 @@ namespace StoreFlow.API.Controllers
             {
                 _context.OrderItems.Add(new OrderItemEntity
                 {
-                    OrderId        = order.OrderId,
-                    ProductId      = item.ProductId,
-                    Quantity       = item.Quantity,
-                    UnitPrice      = item.UnitPrice,
-                    CouponCode     = item.CouponCode,
+                    OrderId = order.OrderId,
+                    ProductId = item.ProductId,
+                    Quantity = item.Quantity,
+                    UnitPrice = item.UnitPrice,
+                    CouponCode = item.CouponCode,
                     DiscountAmount = item.DiscountAmount
                 });
             }
@@ -119,7 +116,7 @@ namespace StoreFlow.API.Controllers
             return Ok(new { order.OrderId, order.OrderNumber });
         }
 
-                [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin")]
         [HttpPost("walkin-checkout")]
         public async Task<IActionResult> WalkInCheckout()
         {
@@ -143,11 +140,11 @@ namespace StoreFlow.API.Controllers
             {
                 walkInCust = new CustomerEntity
                 {
-                    FirstName     = "Walk-In",
-                    LastName      = "Guest",
-                    Email         = "walkin@pos.local",
-                    Phone         = "905-555-0199",
-                    Address       = "In-Store Counter",
+                    FirstName = "Walk-In",
+                    LastName = "Guest",
+                    Email = "walkin@pos.local",
+                    Phone = "905-555-0199",
+                    Address = "In-Store Counter",
                     LoyaltyPoints = 0
                 };
                 _context.Customers.Add(walkInCust);
@@ -155,17 +152,17 @@ namespace StoreFlow.API.Controllers
             }
 
             decimal subTotal = cart.Items.Sum(i => (i.Quantity * i.UnitPrice) - i.DiscountAmount);
-            decimal tax      = Math.Round(subTotal * 0.13m, 2);
+            decimal tax = Math.Round(subTotal * 0.13m, 2);
 
             var order = new OrderEntity
             {
                 OrderNumber = $"POS-{DateTime.UtcNow:yyyy}-{Random.Shared.Next(1000, 9999)}",
-                CustomerId  = walkInCust.CustomerId,
-                OrderDate   = DateTime.UtcNow,
-                SubTotal    = subTotal,
-                TaxAmount   = tax,
+                CustomerId = walkInCust.CustomerId,
+                OrderDate = DateTime.UtcNow,
+                SubTotal = subTotal,
+                TaxAmount = tax,
                 TotalAmount = subTotal + tax,
-                Status      = "Delivered"
+                Status = "Delivered"
             };
             _context.Orders.Add(order);
             await _context.SaveChangesAsync();
@@ -174,18 +171,18 @@ namespace StoreFlow.API.Controllers
             {
                 _context.OrderItems.Add(new OrderItemEntity
                 {
-                    OrderId        = order.OrderId,
-                    ProductId      = item.ProductId,
-                    Quantity       = item.Quantity,
-                    UnitPrice      = item.UnitPrice,
-                    CouponCode     = item.CouponCode,
+                    OrderId = order.OrderId,
+                    ProductId = item.ProductId,
+                    Quantity = item.Quantity,
+                    UnitPrice = item.UnitPrice,
+                    CouponCode = item.CouponCode,
                     DiscountAmount = item.DiscountAmount
                 });
 
                 var inv = await _context.Inventory.FirstOrDefaultAsync(i => i.ProductId == item.ProductId);
                 if (inv != null)
                 {
-                    inv.OnHand      = Math.Max(0, inv.OnHand - item.Quantity);
+                    inv.OnHand = Math.Max(0, inv.OnHand - item.Quantity);
                     inv.LastUpdated = DateTime.UtcNow;
                 }
             }

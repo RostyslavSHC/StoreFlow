@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Threading.Tasks;
-using StoreFlow.Library.Shared.Attributes;
+﻿using StoreFlow.Library.Shared.Attributes;
 using StoreFlow.Library.Shared.DTOs;
 
 namespace StoreFlow.Library.Shared.Interfaces

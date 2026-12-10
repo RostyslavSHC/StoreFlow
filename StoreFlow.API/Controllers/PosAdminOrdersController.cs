@@ -1,13 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using StoreFlow.API.Mappings;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
-using StoreFlow.API.Entities;
+using StoreFlow.API.Mappings;
 using StoreFlow.Library.Shared.DTOs;
 
 namespace StoreFlow.API.Controllers
@@ -120,11 +115,11 @@ namespace StoreFlow.API.Controllers
                 var nextStatus = req.AdvanceNext
                     ? prevStatus switch
                     {
-                        "Pending"   => "Packaging",
+                        "Pending" => "Packaging",
                         "Packaging" => "Shipped",
                         "BackOrder" => "Shipped",
-                        "Shipped"   => "Delivered",
-                        _           => null
+                        "Shipped" => "Delivered",
+                        _ => null
                     }
                     : req.Status;
 
@@ -152,9 +147,9 @@ namespace StoreFlow.API.Controllers
 
             await _context.SaveChangesAsync();
             var parts = new List<string>();
-            if (updated > 0)     parts.Add($"{updated} order(s) advanced to next stage");
+            if (updated > 0) parts.Add($"{updated} order(s) advanced to next stage");
             if (backOrdered > 0) parts.Add($"{backOrdered} moved to BackOrder due to insufficient stock");
-            if (skipped > 0)     parts.Add($"{skipped} skipped (already Delivered/Returned/Cancelled)");
+            if (skipped > 0) parts.Add($"{skipped} skipped (already Delivered/Returned/Cancelled)");
 
             string msg = parts.Count > 0 ? string.Join("; ", parts) + "." : "No eligible orders selected.";
             return Ok(new { updated, backOrdered, skipped, message = msg });
@@ -259,7 +254,7 @@ namespace StoreFlow.API.Controllers
         }
 
         [Authorize(Roles = "Admin")]
-                [HttpPost("admin/{orderId:int}/approve-return")]
+        [HttpPost("admin/{orderId:int}/approve-return")]
         public async Task<IActionResult> ApproveReturn(int orderId, [FromQuery] bool isDefective = false)
         {
             var order = await _context.Orders

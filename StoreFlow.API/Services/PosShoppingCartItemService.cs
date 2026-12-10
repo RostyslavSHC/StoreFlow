@@ -1,12 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using StoreFlow.API.Mappings;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
 using StoreFlow.API.Entities;
 using StoreFlow.API.Exceptions;
+using StoreFlow.API.Mappings;
 using StoreFlow.Library.Shared.DTOs;
 using StoreFlow.Library.Shared.Interfaces;
 
@@ -104,11 +100,11 @@ namespace StoreFlow.API.Services
             var entity = new ShoppingCartItemEntity
             {
                 ShoppingCartId = cart.ShoppingCartId,
-                ProductId      = product.ProductId,
-                Quantity       = qty,
-                UnitPrice      = product.Price,
+                ProductId = product.ProductId,
+                Quantity = qty,
+                UnitPrice = product.Price,
                 DiscountAmount = dealDiscount,
-                CouponCode     = bestDeal != null ? $"DEAL:{bestDeal.DiscountPercent:0}% OFF" : null
+                CouponCode = bestDeal != null ? $"DEAL:{bestDeal.DiscountPercent:0}% OFF" : null
             };
             _context.ShoppingCartItems.Add(entity);
             await _context.SaveChangesAsync();

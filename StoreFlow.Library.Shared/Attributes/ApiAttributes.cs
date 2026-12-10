@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace StoreFlow.Library.Shared.Attributes
+﻿namespace StoreFlow.Library.Shared.Attributes
 {
     /* This is so we can Route the various API calls correctly,
      * services as an interface so we can use [HttpGet("api/[entity]/method")] etc.

@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using StoreFlow.API.Entities;
 
 namespace StoreFlow.API.Data
@@ -33,18 +28,18 @@ namespace StoreFlow.API.Data
             }
 
             var adminUser = await EnsureUserAsync(userMgr, "admin@pos.local", "Admin123!", "Admin");
-            var stdUser   = await EnsureUserAsync(userMgr, "user@pos.local",  "User123!",  "User");
-            var testUser  = await EnsureUserAsync(userMgr, "user@test.com",   "User123!",  "User");
+            var stdUser = await EnsureUserAsync(userMgr, "user@pos.local", "User123!", "User");
+            var testUser = await EnsureUserAsync(userMgr, "user@test.com", "User123!", "User");
 
             if (!await context.Customers.AnyAsync())
             {
                 context.Customers.AddRange(
-                    new CustomerEntity { UserId = adminUser.Id, FirstName = "Admin",   LastName = "Manager", Email = "admin@pos.local",         Phone = "905-555-0100", Address = "100 Main St N, Brampton, ON",    LoyaltyPoints = 500 },
-                    new CustomerEntity { UserId = stdUser.Id,   FirstName = "Alex",    LastName = "Mercer",  Email = "user@pos.local",          Phone = "905-555-0142", Address = "42 Queen St W, Brampton, ON",     LoyaltyPoints = 240 },
-                    new CustomerEntity { UserId = testUser.Id,  FirstName = "Taylor",  LastName = "Brooks",  Email = "user@test.com",           Phone = "905-555-0188", Address = "88 Hurontario St, Brampton, ON",  LoyaltyPoints = 110 },
-                    new CustomerEntity { UserId = null,         FirstName = "Jordan",  LastName = "Lee",     Email = "jordan.lee@example.com",  Phone = "647-555-0344", Address = "77 Bloor St E, Toronto, ON",      LoyaltyPoints = 620 },
-                    new CustomerEntity { UserId = null,         FirstName = "Maya",    LastName = "Patel",   Email = "maya.patel@example.com",  Phone = "416-555-0219", Address = "15 Steeles Ave W, Brampton, ON",  LoyaltyPoints = 310 },
-                    new CustomerEntity { UserId = null,         FirstName = "Walk-In", LastName = "Guest",   Email = "walkin@pos.local",        Phone = "905-555-0199", Address = "In-Store Counter",                LoyaltyPoints = 0 }
+                    new CustomerEntity { UserId = adminUser.Id, FirstName = "Admin", LastName = "Manager", Email = "admin@pos.local", Phone = "905-555-0100", Address = "100 Main St N, Brampton, ON", LoyaltyPoints = 500 },
+                    new CustomerEntity { UserId = stdUser.Id, FirstName = "Alex", LastName = "Mercer", Email = "user@pos.local", Phone = "905-555-0142", Address = "42 Queen St W, Brampton, ON", LoyaltyPoints = 240 },
+                    new CustomerEntity { UserId = testUser.Id, FirstName = "Taylor", LastName = "Brooks", Email = "user@test.com", Phone = "905-555-0188", Address = "88 Hurontario St, Brampton, ON", LoyaltyPoints = 110 },
+                    new CustomerEntity { UserId = null, FirstName = "Jordan", LastName = "Lee", Email = "jordan.lee@example.com", Phone = "647-555-0344", Address = "77 Bloor St E, Toronto, ON", LoyaltyPoints = 620 },
+                    new CustomerEntity { UserId = null, FirstName = "Maya", LastName = "Patel", Email = "maya.patel@example.com", Phone = "416-555-0219", Address = "15 Steeles Ave W, Brampton, ON", LoyaltyPoints = 310 },
+                    new CustomerEntity { UserId = null, FirstName = "Walk-In", LastName = "Guest", Email = "walkin@pos.local", Phone = "905-555-0199", Address = "In-Store Counter", LoyaltyPoints = 0 }
                 );
                 await context.SaveChangesAsync();
             }
@@ -226,9 +221,9 @@ namespace StoreFlow.API.Data
             {
                 var cat = new CategoryEntity
                 {
-                    Name        = dept.Key,
+                    Name = dept.Key,
                     Description = $"Shop {dept.Key} bestsellers, top-rated gear, and daily deals",
-                    IsActive    = true
+                    IsActive = true
                 };
                 context.Categories.Add(cat);
                 await context.SaveChangesAsync();
@@ -237,10 +232,10 @@ namespace StoreFlow.API.Data
                 {
                     var sub = new SubCategoryEntity
                     {
-                        Name        = subEntry.Key,
+                        Name = subEntry.Key,
                         Description = $"{subEntry.Key} in {dept.Key}",
-                        CategoryId  = cat.CategoryId,
-                        IsActive    = true
+                        CategoryId = cat.CategoryId,
+                        IsActive = true
                     };
                     context.SubCategories.Add(sub);
                     await context.SaveChangesAsync();
@@ -250,14 +245,14 @@ namespace StoreFlow.API.Data
                         skuCounter++;
                         var prod = new ProductEntity
                         {
-                            Sku           = $"SKU-{skuCounter}",
-                            Name          = item.Name,
-                            Description   = item.Desc,
-                            Price         = item.Price,
-                            Rating        = item.Rating,
-                            ReviewCount   = item.Reviews,
-                            IsActive      = true,
-                            CategoryId    = cat.CategoryId,
+                            Sku = $"SKU-{skuCounter}",
+                            Name = item.Name,
+                            Description = item.Desc,
+                            Price = item.Price,
+                            Rating = item.Rating,
+                            ReviewCount = item.Reviews,
+                            IsActive = true,
+                            CategoryId = cat.CategoryId,
                             SubCategoryId = sub.SubCategoryId
                         };
                         context.Products.Add(prod);
@@ -269,11 +264,11 @@ namespace StoreFlow.API.Data
 
                         context.Inventory.Add(new InventoryEntity
                         {
-                            ProductId    = prod.ProductId,
-                            OnHand       = isLastUnit ? 1 : (isLowStock ? 4 : 35),
-                            OnHold       = isLowStock ? 1 : 0,
+                            ProductId = prod.ProductId,
+                            OnHand = isLastUnit ? 1 : (isLowStock ? 4 : 35),
+                            OnHold = isLowStock ? 1 : 0,
                             ReorderLevel = isLowStock ? 12 : 10,
-                            LastUpdated  = DateTime.UtcNow
+                            LastUpdated = DateTime.UtcNow
                         });
                     }
                     await context.SaveChangesAsync();
@@ -285,94 +280,94 @@ namespace StoreFlow.API.Data
         {
             if (await context.Deals.AnyAsync()) return;
 
-            var catElec   = await context.Categories.FirstOrDefaultAsync(c => c.Name == "Consumer Electronics") ?? await context.Categories.FirstAsync();
-            var catHome   = await context.Categories.FirstOrDefaultAsync(c => c.Name == "Home & Kitchen") ?? await context.Categories.Skip(1).FirstAsync();
-            var sonyProd  = await context.Products.FirstOrDefaultAsync(p => p.Name.Contains("Sony WH-1000XM5")) ?? await context.Products.FirstAsync();
-            var breville  = await context.Products.FirstOrDefaultAsync(p => p.Name.Contains("Breville Barista")) ?? await context.Products.Skip(1).FirstAsync();
+            var catElec = await context.Categories.FirstOrDefaultAsync(c => c.Name == "Consumer Electronics") ?? await context.Categories.FirstAsync();
+            var catHome = await context.Categories.FirstOrDefaultAsync(c => c.Name == "Home & Kitchen") ?? await context.Categories.Skip(1).FirstAsync();
+            var sonyProd = await context.Products.FirstOrDefaultAsync(p => p.Name.Contains("Sony WH-1000XM5")) ?? await context.Products.FirstAsync();
+            var breville = await context.Products.FirstOrDefaultAsync(p => p.Name.Contains("Breville Barista")) ?? await context.Products.Skip(1).FirstAsync();
 
             context.Deals.AddRange(
                 new DealEntity
                 {
-                    Title           = "Flash Deal: Sony WH-1000XM5 Headphones",
-                    Subtitle        = "25% off our #1 flagship noise-canceling headphones while supplies last.",
-                    BadgeText       = "FLASH DEAL",
+                    Title = "Flash Deal: Sony WH-1000XM5 Headphones",
+                    Subtitle = "25% off our #1 flagship noise-canceling headphones while supplies last.",
+                    BadgeText = "FLASH DEAL",
                     DiscountPercent = 25m,
-                    BannerTheme     = "danger",
-                    IsSeasonal      = false,
-                    ShowOnHome      = true,
-                    DisplayOrder    = 1,
-                    IsActive        = true,
-                    ProductId       = sonyProd.ProductId
+                    BannerTheme = "danger",
+                    IsSeasonal = false,
+                    ShowOnHome = true,
+                    DisplayOrder = 1,
+                    IsActive = true,
+                    ProductId = sonyProd.ProductId
                 },
                 new DealEntity
                 {
-                    Title           = "Consumer Electronics Tech Event",
-                    Subtitle        = "Save 20% across headphones, OLED TVs, and home audio.",
-                    BadgeText       = "TECH EVENT",
+                    Title = "Consumer Electronics Tech Event",
+                    Subtitle = "Save 20% across headphones, OLED TVs, and home audio.",
+                    BadgeText = "TECH EVENT",
                     DiscountPercent = 20m,
-                    BannerTheme     = "primary",
-                    IsSeasonal      = false,
-                    ShowOnHome      = true,
-                    DisplayOrder    = 2,
-                    IsActive        = true,
-                    CategoryId      = catElec.CategoryId
+                    BannerTheme = "primary",
+                    IsSeasonal = false,
+                    ShowOnHome = true,
+                    DisplayOrder = 2,
+                    IsActive = true,
+                    CategoryId = catElec.CategoryId
                 },
                 new DealEntity
                 {
-                    Title           = "Seasonal Home & Kitchen Event",
-                    Subtitle        = "15% off espresso machines, air fryers, stand mixers, and floor care.",
-                    BadgeText       = "SEASONAL",
+                    Title = "Seasonal Home & Kitchen Event",
+                    Subtitle = "15% off espresso machines, air fryers, stand mixers, and floor care.",
+                    BadgeText = "SEASONAL",
                     DiscountPercent = 15m,
-                    BannerTheme     = "warning",
-                    IsSeasonal      = true,
-                    ShowOnHome      = true,
-                    DisplayOrder    = 3,
-                    IsActive        = true,
-                    CategoryId      = catHome.CategoryId
+                    BannerTheme = "warning",
+                    IsSeasonal = true,
+                    ShowOnHome = true,
+                    DisplayOrder = 3,
+                    IsActive = true,
+                    CategoryId = catHome.CategoryId
                 },
                 new DealEntity
                 {
-                    Title           = "Storewide Appreciation Event",
-                    Subtitle        = "10% off every department across the entire store.",
-                    BadgeText       = "STOREWIDE",
+                    Title = "Storewide Appreciation Event",
+                    Subtitle = "10% off every department across the entire store.",
+                    BadgeText = "STOREWIDE",
                     DiscountPercent = 10m,
-                    BannerTheme     = "success",
-                    IsSeasonal      = false,
-                    ShowOnHome      = true,
-                    DisplayOrder    = 4,
-                    IsActive        = true
+                    BannerTheme = "success",
+                    IsSeasonal = false,
+                    ShowOnHome = true,
+                    DisplayOrder = 4,
+                    IsActive = true
                 }
             );
 
             context.Coupons.AddRange(
                 new CouponEntity
                 {
-                    Code          = "SAVE15",
-                    Description   = "15% off eligible items storewide",
-                    DiscountType  = "Percent",
+                    Code = "SAVE15",
+                    Description = "15% off eligible items storewide",
+                    DiscountType = "Percent",
                     DiscountValue = 15m,
-                    ExpiresAt     = DateTime.UtcNow.AddMonths(3),
-                    IsActive      = true
+                    ExpiresAt = DateTime.UtcNow.AddMonths(3),
+                    IsActive = true
                 },
                 new CouponEntity
                 {
-                    Code          = "TECH20",
-                    Description   = $"20% off {catElec.Name} products",
-                    DiscountType  = "Percent",
+                    Code = "TECH20",
+                    Description = $"20% off {catElec.Name} products",
+                    DiscountType = "Percent",
                     DiscountValue = 20m,
-                    CategoryId    = catElec.CategoryId,
-                    ExpiresAt     = DateTime.UtcNow.AddMonths(3),
-                    IsActive      = true
+                    CategoryId = catElec.CategoryId,
+                    ExpiresAt = DateTime.UtcNow.AddMonths(3),
+                    IsActive = true
                 },
                 new CouponEntity
                 {
-                    Code          = "ESPRESSO50",
-                    Description   = $" off {breville.Name}",
-                    DiscountType  = "Fixed",
+                    Code = "ESPRESSO50",
+                    Description = $" off {breville.Name}",
+                    DiscountType = "Fixed",
                     DiscountValue = 50m,
-                    ProductId     = breville.ProductId,
-                    ExpiresAt     = DateTime.UtcNow.AddMonths(3),
-                    IsActive      = true
+                    ProductId = breville.ProductId,
+                    ExpiresAt = DateTime.UtcNow.AddMonths(3),
+                    IsActive = true
                 }
             );
             await context.SaveChangesAsync();
@@ -383,11 +378,11 @@ namespace StoreFlow.API.Data
             if (await context.Orders.AnyAsync()) return;
 
             var customers = await context.Customers.OrderBy(c => c.CustomerId).ToListAsync();
-            var products  = await context.Products.OrderBy(p => p.ProductId).Take(12).ToListAsync();
+            var products = await context.Products.OrderBy(p => p.ProductId).Take(12).ToListAsync();
             if (customers.Count == 0 || products.Count < 8) return;
 
-            var c1     = customers.FirstOrDefault(c => c.Email == "user@pos.local") ?? customers[0];
-            var c2     = customers.FirstOrDefault(c => c.Email == "user@test.com") ?? customers[0];
+            var c1 = customers.FirstOrDefault(c => c.Email == "user@pos.local") ?? customers[0];
+            var c2 = customers.FirstOrDefault(c => c.Email == "user@test.com") ?? customers[0];
             var walkIn = customers.FirstOrDefault(c => c.Email == "walkin@pos.local") ?? customers.Last();
 
             var orderSpecs = new[]
@@ -402,16 +397,16 @@ namespace StoreFlow.API.Data
             foreach (var spec in orderSpecs)
             {
                 decimal subTotal = spec.Items.Sum(i => (i.Prod.Price * i.Qty) - i.Disc);
-                decimal tax      = Math.Round(subTotal * 0.13m, 2);
+                decimal tax = Math.Round(subTotal * 0.13m, 2);
                 var order = new OrderEntity
                 {
                     OrderNumber = spec.Number,
-                    CustomerId  = spec.Customer.CustomerId,
-                    OrderDate   = DateTime.UtcNow.AddDays(-spec.DaysAgo),
-                    SubTotal    = subTotal,
-                    TaxAmount   = tax,
+                    CustomerId = spec.Customer.CustomerId,
+                    OrderDate = DateTime.UtcNow.AddDays(-spec.DaysAgo),
+                    SubTotal = subTotal,
+                    TaxAmount = tax,
                     TotalAmount = subTotal + tax,
-                    Status      = spec.Status
+                    Status = spec.Status
                 };
                 context.Orders.Add(order);
                 await context.SaveChangesAsync();
@@ -420,11 +415,11 @@ namespace StoreFlow.API.Data
                 {
                     context.OrderItems.Add(new OrderItemEntity
                     {
-                        OrderId        = order.OrderId,
-                        ProductId      = item.Prod.ProductId,
-                        Quantity       = item.Qty,
-                        UnitPrice      = item.Prod.Price,
-                        CouponCode     = item.Code,
+                        OrderId = order.OrderId,
+                        ProductId = item.Prod.ProductId,
+                        Quantity = item.Qty,
+                        UnitPrice = item.Prod.Price,
+                        CouponCode = item.Code,
                         DiscountAmount = item.Disc
                     });
                 }
@@ -435,31 +430,31 @@ namespace StoreFlow.API.Data
             var cart = new ShoppingCartEntity
             {
                 CustomerId = c1.CustomerId,
-                CreatedAt  = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow
             };
             context.ShoppingCarts.Add(cart);
             await context.SaveChangesAsync();
 
-                        context.ShoppingCartItems.AddRange(
-                new ShoppingCartItemEntity
-                {
-                    ShoppingCartId = cart.ShoppingCartId,
-                    ProductId      = products[0].ProductId,
-                    Quantity       = 1,
-                    UnitPrice      = products[0].Price,
-                    DiscountAmount = Math.Round(products[0].Price * 0.25m, 2),
-                    CouponCode     = "DEAL:25% OFF"
-                },
-                new ShoppingCartItemEntity
-                {
-                    ShoppingCartId = cart.ShoppingCartId,
-                    ProductId      = products[6].ProductId,
-                    Quantity       = 1,
-                    UnitPrice      = products[6].Price,
-                    DiscountAmount = Math.Round(products[6].Price * 0.15m, 2),
-                    CouponCode     = "DEAL:15% OFF"
-                }
-            );
+            context.ShoppingCartItems.AddRange(
+    new ShoppingCartItemEntity
+    {
+        ShoppingCartId = cart.ShoppingCartId,
+        ProductId = products[0].ProductId,
+        Quantity = 1,
+        UnitPrice = products[0].Price,
+        DiscountAmount = Math.Round(products[0].Price * 0.25m, 2),
+        CouponCode = "DEAL:25% OFF"
+    },
+    new ShoppingCartItemEntity
+    {
+        ShoppingCartId = cart.ShoppingCartId,
+        ProductId = products[6].ProductId,
+        Quantity = 1,
+        UnitPrice = products[6].Price,
+        DiscountAmount = Math.Round(products[6].Price * 0.15m, 2),
+        CouponCode = "DEAL:15% OFF"
+    }
+);
 
             await context.SaveChangesAsync();
         }

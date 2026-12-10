@@ -1,7 +1,4 @@
-﻿using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
@@ -51,7 +48,7 @@ namespace StoreFlow.API.Controllers
                 return BadRequest("Select at least one item to return.");
 
             var itemSummary = string.Join(", ", chosen.Select(i => $"{i.Product?.Name ?? $"Item #{i.ProductId}"} (x{i.Quantity})"));
-            var prodIdsTag  = string.Join(",", chosen.Select(i => i.ProductId));
+            var prodIdsTag = string.Join(",", chosen.Select(i => i.ProductId));
             order.Status = "ReturnRequested";
             order.ReturnReason = $"{req.Reason.Trim()} | Items: {itemSummary} [ProductIds:{prodIdsTag}]";
             await _context.SaveChangesAsync();

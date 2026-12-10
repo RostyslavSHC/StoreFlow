@@ -1,12 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using StoreFlow.API.Mappings;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
 using StoreFlow.API.Entities;
 using StoreFlow.API.Exceptions;
+using StoreFlow.API.Mappings;
 using StoreFlow.Library.Shared.DTOs;
 using StoreFlow.Library.Shared.Interfaces;
 
@@ -36,7 +32,7 @@ namespace StoreFlow.API.Services
                 .Select(g => new
                 {
                     CustomerId = g.Key,
-                    CartValue  = g.Sum(x => (x.Quantity * x.UnitPrice) - x.DiscountAmount)
+                    CartValue = g.Sum(x => (x.Quantity * x.UnitPrice) - x.DiscountAmount)
                 })
                 .ToDictionaryAsync(x => x.CustomerId, x => x.CartValue);
 
@@ -44,8 +40,8 @@ namespace StoreFlow.API.Services
             {
                 var dto = c.ToDto();
                 var validOrders = c.Orders.Where(o => o.Status != "Cancelled").ToList();
-                dto.TotalOrders      = validOrders.Count;
-                dto.TotalSpent       = validOrders.Sum(o => o.TotalAmount);
+                dto.TotalOrders = validOrders.Count;
+                dto.TotalSpent = validOrders.Sum(o => o.TotalAmount);
                 dto.LastPurchaseDate = validOrders
                     .OrderByDescending(o => o.OrderDate)
                     .Select(o => (DateTime?)o.OrderDate)
@@ -65,8 +61,8 @@ namespace StoreFlow.API.Services
 
             var dto = c.ToDto();
             var validOrders = c.Orders.Where(o => o.Status != "Cancelled").ToList();
-            dto.TotalOrders      = validOrders.Count;
-            dto.TotalSpent       = validOrders.Sum(o => o.TotalAmount);
+            dto.TotalOrders = validOrders.Count;
+            dto.TotalSpent = validOrders.Sum(o => o.TotalAmount);
             dto.LastPurchaseDate = validOrders
                 .OrderByDescending(o => o.OrderDate)
                 .Select(o => (DateTime?)o.OrderDate)

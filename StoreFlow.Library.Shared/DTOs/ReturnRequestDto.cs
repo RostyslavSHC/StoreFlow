@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-
-namespace StoreFlow.Library.Shared.DTOs
+﻿namespace StoreFlow.Library.Shared.DTOs
 {
     public class ReturnRequestDto
     {

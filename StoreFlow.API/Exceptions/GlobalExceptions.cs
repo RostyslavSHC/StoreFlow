@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace StoreFlow.API.Exceptions
+﻿namespace StoreFlow.API.Exceptions
 {
     public class NotFoundException : Exception
     {

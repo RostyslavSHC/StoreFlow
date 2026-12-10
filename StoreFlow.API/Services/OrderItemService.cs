@@ -1,11 +1,8 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using StoreFlow.API.Mappings;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using StoreFlow.API.Data;
 using StoreFlow.API.Entities;
 using StoreFlow.API.Exceptions;
+using StoreFlow.API.Mappings;
 using StoreFlow.Library.Shared.DTOs;
 using StoreFlow.Library.Shared.Interfaces;
 
